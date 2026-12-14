@@ -1,0 +1,1614 @@
+{
+  "canvas": [
+    1200,
+    900
+  ],
+  "sizePx": [
+    32,
+    48,
+    64,
+    96
+  ],
+  "hotspotOrigin": "top-left",
+  "layerOrder": "back-to-front",
+  "states": {
+    "grab": {
+      "label": "可抓取",
+      "master": "masters/grab.png",
+      "layers": [
+        "layers/portraits/reach.png",
+        "layers/symbols/grab.png"
+      ],
+      "hotspot": [
+        265,
+        385
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/grab.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/grab.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/grab.png",
+          "hotspot": [
+            14,
+            21
+          ]
+        },
+        "96": {
+          "file": "png/96/grab.png",
+          "hotspot": [
+            21,
+            31
+          ]
+        }
+      }
+    },
+    "grabbing": {
+      "label": "抓取中",
+      "master": "masters/grabbing.png",
+      "layers": [
+        "layers/portraits/cuddle.png",
+        "layers/symbols/grabbing.png"
+      ],
+      "hotspot": [
+        265,
+        385
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/grabbing.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/grabbing.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/grabbing.png",
+          "hotspot": [
+            14,
+            21
+          ]
+        },
+        "96": {
+          "file": "png/96/grabbing.png",
+          "hotspot": [
+            21,
+            31
+          ]
+        }
+      }
+    },
+    "copy": {
+      "label": "拖动复制",
+      "master": "masters/copy.png",
+      "layers": [
+        "layers/portraits/cards.png",
+        "layers/symbols/copy.png"
+      ],
+      "hotspot": [
+        77,
+        93
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/copy.png",
+          "hotspot": [
+            2,
+            2
+          ]
+        },
+        "48": {
+          "file": "png/48/copy.png",
+          "hotspot": [
+            3,
+            4
+          ]
+        },
+        "64": {
+          "file": "png/64/copy.png",
+          "hotspot": [
+            4,
+            5
+          ]
+        },
+        "96": {
+          "file": "png/96/copy.png",
+          "hotspot": [
+            6,
+            7
+          ]
+        }
+      }
+    },
+    "alias": {
+      "label": "创建快捷方式",
+      "master": "masters/alias.png",
+      "layers": [
+        "layers/portraits/plane.png",
+        "layers/symbols/alias.png"
+      ],
+      "hotspot": [
+        280,
+        120
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/alias.png",
+          "hotspot": [
+            7,
+            3
+          ]
+        },
+        "48": {
+          "file": "png/48/alias.png",
+          "hotspot": [
+            11,
+            5
+          ]
+        },
+        "64": {
+          "file": "png/64/alias.png",
+          "hotspot": [
+            15,
+            6
+          ]
+        },
+        "96": {
+          "file": "png/96/alias.png",
+          "hotspot": [
+            22,
+            10
+          ]
+        }
+      }
+    },
+    "help": {
+      "label": "帮助选择",
+      "master": "masters/help.png",
+      "layers": [
+        "layers/portraits/help.png",
+        "layers/symbols/help.png"
+      ],
+      "hotspot": [
+        225,
+        405
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/help.png",
+          "hotspot": [
+            6,
+            11
+          ]
+        },
+        "48": {
+          "file": "png/48/help.png",
+          "hotspot": [
+            9,
+            16
+          ]
+        },
+        "64": {
+          "file": "png/64/help.png",
+          "hotspot": [
+            12,
+            22
+          ]
+        },
+        "96": {
+          "file": "png/96/help.png",
+          "hotspot": [
+            18,
+            32
+          ]
+        }
+      }
+    },
+    "progress": {
+      "label": "后台处理",
+      "master": "masters/progress.png",
+      "layers": [
+        "layers/portraits/clock.png",
+        "layers/symbols/progress.png"
+      ],
+      "hotspot": [
+        200,
+        343
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/progress.png",
+          "hotspot": [
+            5,
+            9
+          ]
+        },
+        "48": {
+          "file": "png/48/progress.png",
+          "hotspot": [
+            8,
+            14
+          ]
+        },
+        "64": {
+          "file": "png/64/progress.png",
+          "hotspot": [
+            11,
+            18
+          ]
+        },
+        "96": {
+          "file": "png/96/progress.png",
+          "hotspot": [
+            16,
+            27
+          ]
+        }
+      }
+    },
+    "crosshair": {
+      "label": "精确选择",
+      "master": "masters/crosshair.png",
+      "layers": [
+        "layers/portraits/focus-crosshair.png",
+        "layers/symbols/crosshair.png"
+      ],
+      "hotspot": [
+        265,
+        370
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/crosshair.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/crosshair.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/crosshair.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/crosshair.png",
+          "hotspot": [
+            21,
+            30
+          ]
+        }
+      }
+    },
+    "handwriting": {
+      "label": "手写",
+      "master": "masters/handwriting.png",
+      "layers": [
+        "layers/portraits/write.png",
+        "layers/symbols/handwriting.png"
+      ],
+      "hotspot": [
+        65,
+        565
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/handwriting.png",
+          "hotspot": [
+            2,
+            14
+          ]
+        },
+        "48": {
+          "file": "png/48/handwriting.png",
+          "hotspot": [
+            3,
+            22
+          ]
+        },
+        "64": {
+          "file": "png/64/handwriting.png",
+          "hotspot": [
+            3,
+            30
+          ]
+        },
+        "96": {
+          "file": "png/96/handwriting.png",
+          "hotspot": [
+            5,
+            45
+          ]
+        }
+      }
+    },
+    "ew-resize": {
+      "label": "水平调整",
+      "master": "masters/ew-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/ew-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/ew-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/ew-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/ew-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/ew-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "ns-resize": {
+      "label": "垂直调整",
+      "master": "masters/ns-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/ns-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/ns-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/ns-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/ns-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/ns-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "nwse-resize": {
+      "label": "左上 · 右下",
+      "master": "masters/nwse-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/nwse-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/nwse-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/nwse-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/nwse-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/nwse-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "nesw-resize": {
+      "label": "右上 · 左下",
+      "master": "masters/nesw-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/nesw-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/nesw-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/nesw-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/nesw-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/nesw-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "col-resize": {
+      "label": "调整列宽",
+      "master": "masters/col-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/col-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/col-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/col-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/col-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/col-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "row-resize": {
+      "label": "调整行高",
+      "master": "masters/row-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/row-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/row-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/row-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/row-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/row-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "all-scroll": {
+      "label": "全向滚动",
+      "master": "masters/all-scroll.png",
+      "layers": [
+        "layers/portraits/look-scroll.png",
+        "layers/symbols/move.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/all-scroll.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/all-scroll.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/all-scroll.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/all-scroll.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "n-resize": {
+      "label": "上边缘",
+      "master": "masters/n-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/n-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/n-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/n-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/n-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/n-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "ne-resize": {
+      "label": "右上角",
+      "master": "masters/ne-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/ne-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/ne-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/ne-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/ne-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/ne-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "e-resize": {
+      "label": "右边缘",
+      "master": "masters/e-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/e-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/e-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/e-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/e-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/e-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "se-resize": {
+      "label": "右下角",
+      "master": "masters/se-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/se-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/se-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/se-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/se-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/se-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "s-resize": {
+      "label": "下边缘",
+      "master": "masters/s-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/s-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/s-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/s-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/s-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/s-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "sw-resize": {
+      "label": "左下角",
+      "master": "masters/sw-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/sw-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/sw-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/sw-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/sw-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/sw-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "w-resize": {
+      "label": "左边缘",
+      "master": "masters/w-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/w-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/w-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/w-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/w-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/w-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "nw-resize": {
+      "label": "左上角",
+      "master": "masters/nw-resize.png",
+      "layers": [
+        "layers/portraits/measure.png",
+        "layers/symbols/nw-resize.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/nw-resize.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/nw-resize.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/nw-resize.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/nw-resize.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "vertical-text": {
+      "label": "竖排文本",
+      "master": "masters/vertical-text.png",
+      "layers": [
+        "layers/portraits/read-vertical.png",
+        "layers/symbols/vertical-text.png"
+      ],
+      "hotspot": [
+        265,
+        390
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/vertical-text.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/vertical-text.png",
+          "hotspot": [
+            11,
+            16
+          ]
+        },
+        "64": {
+          "file": "png/64/vertical-text.png",
+          "hotspot": [
+            14,
+            21
+          ]
+        },
+        "96": {
+          "file": "png/96/vertical-text.png",
+          "hotspot": [
+            21,
+            31
+          ]
+        }
+      }
+    },
+    "cell": {
+      "label": "选择单元格",
+      "master": "masters/cell.png",
+      "layers": [
+        "layers/portraits/check-sheet.png",
+        "layers/symbols/cell.png"
+      ],
+      "hotspot": [
+        260,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/cell.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/cell.png",
+          "hotspot": [
+            10,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/cell.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/cell.png",
+          "hotspot": [
+            21,
+            30
+          ]
+        }
+      }
+    },
+    "no-drop": {
+      "label": "禁止放下",
+      "master": "masters/no-drop.png",
+      "layers": [
+        "layers/portraits/stop.png",
+        "layers/symbols/no-drop.png"
+      ],
+      "hotspot": [
+        240,
+        350
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/no-drop.png",
+          "hotspot": [
+            6,
+            9
+          ]
+        },
+        "48": {
+          "file": "png/48/no-drop.png",
+          "hotspot": [
+            10,
+            14
+          ]
+        },
+        "64": {
+          "file": "png/64/no-drop.png",
+          "hotspot": [
+            13,
+            19
+          ]
+        },
+        "96": {
+          "file": "png/96/no-drop.png",
+          "hotspot": [
+            19,
+            28
+          ]
+        }
+      }
+    },
+    "dnd-ask": {
+      "label": "询问拖放方式",
+      "master": "masters/dnd-ask.png",
+      "layers": [
+        "layers/portraits/think.png",
+        "layers/symbols/dnd-ask.png"
+      ],
+      "hotspot": [
+        77,
+        93
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/dnd-ask.png",
+          "hotspot": [
+            2,
+            2
+          ]
+        },
+        "48": {
+          "file": "png/48/dnd-ask.png",
+          "hotspot": [
+            3,
+            4
+          ]
+        },
+        "64": {
+          "file": "png/64/dnd-ask.png",
+          "hotspot": [
+            4,
+            5
+          ]
+        },
+        "96": {
+          "file": "png/96/dnd-ask.png",
+          "hotspot": [
+            6,
+            7
+          ]
+        }
+      }
+    },
+    "context-menu": {
+      "label": "快捷菜单",
+      "master": "masters/context-menu.png",
+      "layers": [
+        "layers/portraits/cards.png",
+        "layers/symbols/context-menu.png"
+      ],
+      "hotspot": [
+        77,
+        93
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/context-menu.png",
+          "hotspot": [
+            2,
+            2
+          ]
+        },
+        "48": {
+          "file": "png/48/context-menu.png",
+          "hotspot": [
+            3,
+            4
+          ]
+        },
+        "64": {
+          "file": "png/64/context-menu.png",
+          "hotspot": [
+            4,
+            5
+          ]
+        },
+        "96": {
+          "file": "png/96/context-menu.png",
+          "hotspot": [
+            6,
+            7
+          ]
+        }
+      }
+    },
+    "pin": {
+      "label": "位置选择",
+      "master": "masters/pin.png",
+      "layers": [
+        "layers/portraits/look.png",
+        "layers/symbols/pin.png"
+      ],
+      "hotspot": [
+        211,
+        578
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/pin.png",
+          "hotspot": [
+            5,
+            15
+          ]
+        },
+        "48": {
+          "file": "png/48/pin.png",
+          "hotspot": [
+            8,
+            23
+          ]
+        },
+        "64": {
+          "file": "png/64/pin.png",
+          "hotspot": [
+            11,
+            30
+          ]
+        },
+        "96": {
+          "file": "png/96/pin.png",
+          "hotspot": [
+            16,
+            46
+          ]
+        }
+      }
+    },
+    "person": {
+      "label": "人员选择",
+      "master": "masters/person.png",
+      "layers": [
+        "layers/portraits/hug.png",
+        "layers/symbols/person.png"
+      ],
+      "hotspot": [
+        77,
+        93
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/person.png",
+          "hotspot": [
+            2,
+            2
+          ]
+        },
+        "48": {
+          "file": "png/48/person.png",
+          "hotspot": [
+            3,
+            4
+          ]
+        },
+        "64": {
+          "file": "png/64/person.png",
+          "hotspot": [
+            4,
+            5
+          ]
+        },
+        "96": {
+          "file": "png/96/person.png",
+          "hotspot": [
+            6,
+            7
+          ]
+        }
+      }
+    },
+    "default": {
+      "label": "常规选择",
+      "master": "masters/default.png",
+      "layers": [
+        "layers/symbols/default.png",
+        "layers/portraits/peek.png"
+      ],
+      "hotspot": [
+        77,
+        93
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/default.png",
+          "hotspot": [
+            2,
+            2
+          ]
+        },
+        "48": {
+          "file": "png/48/default.png",
+          "hotspot": [
+            3,
+            4
+          ]
+        },
+        "64": {
+          "file": "png/64/default.png",
+          "hotspot": [
+            4,
+            5
+          ]
+        },
+        "96": {
+          "file": "png/96/default.png",
+          "hotspot": [
+            6,
+            7
+          ]
+        }
+      }
+    },
+    "pointer": {
+      "label": "链接选择",
+      "master": "masters/pointer.png",
+      "layers": [
+        "layers/symbols/pointer.png",
+        "layers/portraits/wink.png"
+      ],
+      "hotspot": [
+        189,
+        74
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/pointer.png",
+          "hotspot": [
+            5,
+            2
+          ]
+        },
+        "48": {
+          "file": "png/48/pointer.png",
+          "hotspot": [
+            8,
+            3
+          ]
+        },
+        "64": {
+          "file": "png/64/pointer.png",
+          "hotspot": [
+            10,
+            4
+          ]
+        },
+        "96": {
+          "file": "png/96/pointer.png",
+          "hotspot": [
+            15,
+            6
+          ]
+        }
+      }
+    },
+    "text": {
+      "label": "文本选择",
+      "master": "masters/text.png",
+      "layers": [
+        "layers/portraits/read.png",
+        "layers/symbols/text.png"
+      ],
+      "hotspot": [
+        220,
+        410
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/text.png",
+          "hotspot": [
+            6,
+            11
+          ]
+        },
+        "48": {
+          "file": "png/48/text.png",
+          "hotspot": [
+            9,
+            16
+          ]
+        },
+        "64": {
+          "file": "png/64/text.png",
+          "hotspot": [
+            12,
+            22
+          ]
+        },
+        "96": {
+          "file": "png/96/text.png",
+          "hotspot": [
+            18,
+            33
+          ]
+        }
+      }
+    },
+    "wait": {
+      "label": "等待",
+      "master": "masters/wait.png",
+      "layers": [
+        "layers/portraits/sleep.png",
+        "layers/symbols/wait.png"
+      ],
+      "hotspot": [
+        200,
+        343
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/wait.png",
+          "hotspot": [
+            5,
+            9
+          ]
+        },
+        "48": {
+          "file": "png/48/wait.png",
+          "hotspot": [
+            8,
+            14
+          ]
+        },
+        "64": {
+          "file": "png/64/wait.png",
+          "hotspot": [
+            11,
+            18
+          ]
+        },
+        "96": {
+          "file": "png/96/wait.png",
+          "hotspot": [
+            16,
+            27
+          ]
+        }
+      }
+    },
+    "move": {
+      "label": "移动",
+      "master": "masters/move.png",
+      "layers": [
+        "layers/portraits/box.png",
+        "layers/symbols/move.png"
+      ],
+      "hotspot": [
+        270,
+        375
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/move.png",
+          "hotspot": [
+            7,
+            10
+          ]
+        },
+        "48": {
+          "file": "png/48/move.png",
+          "hotspot": [
+            11,
+            15
+          ]
+        },
+        "64": {
+          "file": "png/64/move.png",
+          "hotspot": [
+            14,
+            20
+          ]
+        },
+        "96": {
+          "file": "png/96/move.png",
+          "hotspot": [
+            22,
+            30
+          ]
+        }
+      }
+    },
+    "not-allowed": {
+      "label": "禁止操作",
+      "master": "masters/not-allowed.png",
+      "layers": [
+        "layers/portraits/stop.png",
+        "layers/symbols/not-allowed.png"
+      ],
+      "hotspot": [
+        240,
+        350
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/not-allowed.png",
+          "hotspot": [
+            6,
+            9
+          ]
+        },
+        "48": {
+          "file": "png/48/not-allowed.png",
+          "hotspot": [
+            10,
+            14
+          ]
+        },
+        "64": {
+          "file": "png/64/not-allowed.png",
+          "hotspot": [
+            13,
+            19
+          ]
+        },
+        "96": {
+          "file": "png/96/not-allowed.png",
+          "hotspot": [
+            19,
+            28
+          ]
+        }
+      }
+    },
+    "zoom-in": {
+      "label": "放大",
+      "master": "masters/zoom-in.png",
+      "layers": [
+        "layers/symbols/zoom-in.png",
+        "layers/portraits/magnify.png",
+        "layers/symbols/zoom-handle.png"
+      ],
+      "hotspot": [
+        220,
+        295
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/zoom-in.png",
+          "hotspot": [
+            6,
+            8
+          ]
+        },
+        "48": {
+          "file": "png/48/zoom-in.png",
+          "hotspot": [
+            9,
+            12
+          ]
+        },
+        "64": {
+          "file": "png/64/zoom-in.png",
+          "hotspot": [
+            12,
+            16
+          ]
+        },
+        "96": {
+          "file": "png/96/zoom-in.png",
+          "hotspot": [
+            18,
+            24
+          ]
+        }
+      }
+    },
+    "zoom-out": {
+      "label": "缩小",
+      "master": "masters/zoom-out.png",
+      "layers": [
+        "layers/symbols/zoom-out.png",
+        "layers/portraits/magnify.png",
+        "layers/symbols/zoom-handle.png"
+      ],
+      "hotspot": [
+        220,
+        295
+      ],
+      "png": {
+        "32": {
+          "file": "png/32/zoom-out.png",
+          "hotspot": [
+            6,
+            8
+          ]
+        },
+        "48": {
+          "file": "png/48/zoom-out.png",
+          "hotspot": [
+            9,
+            12
+          ]
+        },
+        "64": {
+          "file": "png/64/zoom-out.png",
+          "hotspot": [
+            12,
+            16
+          ]
+        },
+        "96": {
+          "file": "png/96/zoom-out.png",
+          "hotspot": [
+            18,
+            24
+          ]
+        }
+      }
+    }
+  }
+}
