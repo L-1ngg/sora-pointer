@@ -75,14 +75,33 @@ struct SystemCursors {
         let replacement: Cursor
     }
 
-    func prepare(_ items: [Theme.Item], animated: Bool) throws -> [Change] {
+    struct Plan {
         var changes: [Change] = []
-        for item in items where !item.id.names.isEmpty {
+        var frames: [Role: Int] = [:]
+        var unavailable: [Role: String] = [:]
+    }
+
+    func prepare(_ items: [Theme.Item], animated: Bool) -> Plan {
+        var plan = Plan()
+        for item in items {
+            let names = item.id.names
+            guard !names.isEmpty else {
+                plan.unavailable[item.id] = "没有确认独立的 macOS 系统指针"
+                continue
+            }
+            if item.id == .noDrop && items.contains(where: { $0.id == .notAllowed }) { continue }
             do {
-                let originals = try item.id.names.map { name in
-                    let original = try current(name)
+                if let cursor = item.systemCursor {
+                    _ = cursor.image
+                }
+                let originals = try names.map(current)
+                guard let original = originals.first, originals.allSatisfy({ $0 == original }) else {
+                    throw CursorError("同一状态的系统指针不同，无法保证同步恢复")
+                }
+                do {
                     try roundTrip(original)
-                    return original
+                } catch {
+                    throw CursorError("无法原样恢复 \(original.frames) 帧的系统指针。\(error.localizedDescription)")
                 }
                 var replacement = item.cursor
                 if animated, let motion = item.motion {
@@ -100,15 +119,19 @@ struct SystemCursors {
                     }
                 }
                 if replacement.frames == 1 { try roundTrip(replacement) }
-                for (name, original) in zip(item.id.names, originals) {
-                    changes.append(Change(name: name, original: original, replacement: replacement))
+                for name in names {
+                    plan.changes.append(Change(name: name, original: original, replacement: replacement))
                 }
+                plan.frames[item.id] = replacement.frames
             } catch {
-                print("\(item.label)仅窗口内可用，\(error.localizedDescription)")
+                plan.unavailable[item.id] = error.localizedDescription
             }
         }
-        guard !changes.isEmpty else { throw CursorError("没有能够原样恢复的系统指针") }
-        return changes
+        if items.contains(where: { $0.id == .notAllowed }) && items.contains(where: { $0.id == .noDrop }) {
+            plan.frames[.noDrop] = plan.frames[.notAllowed]
+            plan.unavailable[.noDrop] = plan.unavailable[.notAllowed]
+        }
+        return plan
     }
 
     func replace(_ name: String, with cursor: Cursor) throws {
@@ -125,6 +148,7 @@ final class Trial {
     private let lock: Int32
     private let system: SystemCursors
     private var recorded: [SystemCursors.Change] = []
+    var needsRestore: Bool { !recorded.isEmpty }
 
     init() throws {
         system = try SystemCursors()
@@ -136,30 +160,37 @@ final class Trial {
 
     deinit { close(lock) }
 
-    func begin(_ items: [Theme.Item], animated: Bool) throws -> [Role: Int] {
+    func begin(_ items: [Theme.Item], animated: Bool) throws -> SystemCursors.Plan {
         guard !Self.pending else { throw CursorError("请先恢复上一次试用") }
-        let changes = try system.prepare(items, animated: animated)
+        let plan = system.prepare(items, animated: animated)
+        guard !plan.changes.isEmpty else { throw CursorError("本组没有能够原样恢复的系统指针") }
         do {
-            for change in changes {
+            for change in plan.changes {
+                guard try system.current(change.name) == change.original else {
+                    throw CursorError("试用前 \(change.name) 已被其他程序更改")
+                }
+            }
+            let pending = plan.changes.filter { $0.original != $0.replacement }
+            if !pending.isEmpty {
+                try PropertyListEncoder().encode(pending).write(to: Self.backup, options: .atomic)
+                recorded = pending
+            }
+            for change in recorded {
                 let current = try system.current(change.name)
                 if current == change.replacement { continue }
                 guard current == change.original else {
                     throw CursorError("试用前 \(change.name) 已被其他程序更改")
                 }
-                let pending = recorded + [change]
-                try PropertyListEncoder().encode(pending).write(to: Self.backup, options: .atomic)
-                recorded = pending
                 try system.replace(change.name, with: change.replacement)
+            }
+            for change in plan.changes where try system.current(change.name) != change.replacement {
+                throw CursorError("\(change.name) 未保持替换结果")
             }
         } catch {
             if !recorded.isEmpty { try restore() }
             throw error
         }
-        var active: [Role: Int] = [:]
-        for item in items {
-            active[item.id] = changes.first { item.id.names.contains($0.name) }?.replacement.frames
-        }
-        return active
+        return plan
     }
 
     @discardableResult
@@ -172,20 +203,37 @@ final class Trial {
         var remaining: [SystemCursors.Change] = []
         var conflicts: [SystemCursors.Change] = []
         var failures: [String] = []
+        var handled: Set<Role> = []
         for change in recorded.reversed() {
+            guard let role = Role.allCases.first(where: { $0.names.contains(change.name) }) else {
+                remaining.append(change)
+                failures.append("备份包含未知指针")
+                continue
+            }
+            guard handled.insert(role).inserted else { continue }
+            let related = role.names.compactMap { name in recorded.first { $0.name == name } }
             do {
-                guard Role.allCases.contains(where: { $0.names.contains(change.name) }) else {
-                    throw CursorError("备份包含未知指针")
+                let changed = try related.contains { entry in
+                    let current = try system.current(entry.name)
+                    return current != entry.original && current != entry.replacement
                 }
-                let current = try system.current(change.name)
-                if current == change.original { continue }
-                guard current == change.replacement else {
-                    conflicts.append(change)
+                if changed {
+                    conflicts.append(contentsOf: related)
                     continue
                 }
-                try system.replace(change.name, with: change.original)
+                for entry in related {
+                    let current = try system.current(entry.name)
+                    if current == entry.original { continue }
+                    guard current == entry.replacement else {
+                        throw CursorError("恢复时 \(entry.name) 已被其他程序更改")
+                    }
+                    try system.replace(entry.name, with: entry.original)
+                }
+                for entry in related where try system.current(entry.name) != entry.original {
+                    throw CursorError("\(entry.name) 恢复后回读不一致")
+                }
             } catch {
-                remaining.append(change)
+                remaining.append(contentsOf: related.reversed())
                 failures.append(error.localizedDescription)
             }
         }

@@ -9,6 +9,12 @@ struct CursorError: LocalizedError {
     }
 }
 
+private final class CoreCursor: NSCursor {
+    var number = 0
+
+    @objc dynamic func _coreCursorType() -> Int { number }
+}
+
 enum Role: String, CaseIterable, Identifiable {
     case `default`, pointer, text, wait
     case verticalText = "vertical-text", handwriting, crosshair, cell
@@ -23,13 +29,93 @@ enum Role: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    private var systemNumber: Int? {
+        switch self {
+        case .alias: return 2
+        case .notAllowed, .noDrop: return 3
+        case .progress: return 4
+        case .copy: return 5
+        case .grabbing: return 11
+        case .grab: return 12
+        case .pointer: return 13
+        case .column: return 19
+        case .crosshair: return 20
+        case .row: return 23
+        case .contextMenu: return 24
+        case .verticalText: return 26
+        case .east: return 27
+        case .horizontal: return 28
+        case .northEast: return 29
+        case .nesw: return 30
+        case .north: return 31
+        case .vertical: return 32
+        case .northWest: return 33
+        case .nwse: return 34
+        case .southEast: return 35
+        case .south: return 36
+        case .southWest: return 37
+        case .west: return 38
+        case .move: return 39
+        case .help: return 40
+        case .cell: return 41
+        case .zoomIn: return 42
+        case .zoomOut: return 43
+        case .default, .text, .wait, .handwriting, .allScroll, .ask, .person, .pin: return nil
+        }
+    }
+
     var names: [String] {
         switch self {
         case .default: return ["com.apple.coregraphics.ArrowS", "com.apple.coregraphics.Arrow"]
-        case .pointer: return ["com.apple.cursor.13"]
         case .text: return ["com.apple.coregraphics.IBeamS", "com.apple.coregraphics.IBeam"]
         case .wait: return ["com.apple.coregraphics.Wait"]
-        default: return []
+        default: return systemNumber.map { ["com.apple.cursor.\($0)"] } ?? []
+        }
+    }
+
+    var systemCursor: NSCursor? {
+        #if compiler(>=6.0)
+        if #available(macOS 15, *) {
+            switch self {
+            case .zoomIn: return .zoomIn
+            case .zoomOut: return .zoomOut
+            case .column: return .columnResize
+            case .row: return .rowResize
+            case .horizontal: return .frameResize(position: .right, directions: .all)
+            case .vertical: return .frameResize(position: .top, directions: .all)
+            case .nwse: return .frameResize(position: .topLeft, directions: .all)
+            case .nesw: return .frameResize(position: .topRight, directions: .all)
+            case .west: return .frameResize(position: .left, directions: .outward)
+            case .east: return .frameResize(position: .right, directions: .outward)
+            case .north: return .frameResize(position: .top, directions: .outward)
+            case .south: return .frameResize(position: .bottom, directions: .outward)
+            case .northWest: return .frameResize(position: .topLeft, directions: .outward)
+            case .southEast: return .frameResize(position: .bottomRight, directions: .outward)
+            case .northEast: return .frameResize(position: .topRight, directions: .outward)
+            case .southWest: return .frameResize(position: .bottomLeft, directions: .outward)
+            default: break
+            }
+        }
+        #endif
+        switch self {
+        case .default: return .arrow
+        case .text: return .iBeam
+        case .pointer: return .pointingHand
+        case .verticalText: return .iBeamCursorForVerticalLayout
+        case .crosshair: return .crosshair
+        case .grab: return .openHand
+        case .grabbing: return .closedHand
+        case .copy: return .dragCopy
+        case .alias: return .dragLink
+        case .contextMenu: return .contextualMenu
+        case .notAllowed, .noDrop: return .operationNotAllowed
+        default:
+            guard let systemNumber, NSCursor.instancesRespond(to: #selector(CoreCursor._coreCursorType)) else {
+                return nil
+            }
+            let cursor = CoreCursor()
+            cursor.number = systemNumber
+            return cursor
         }
     }
 }
@@ -198,7 +284,7 @@ struct Motion {
         switch name {
         case "default", "pointer": range = 0..<60
         case "text": range = 30..<90
-        case "wait": range = 0..<40
+        case "wait", "progress": range = 0..<40
         default: range = 0..<120
         }
         samples = (0..<24).map { range.lowerBound + ($0 * range.count + 12) / 24 }
@@ -234,6 +320,7 @@ struct Theme {
         let label: String
         let cursor: Cursor
         let preview: NSCursor
+        let systemCursor: NSCursor?
         let motion: Motion?
 
         init(_ asset: RenderedTheme.Asset) throws {
@@ -242,6 +329,7 @@ struct Theme {
             label = asset.label
             cursor = asset.cursor
             preview = try asset.cursor.preview()
+            systemCursor = id.systemCursor
             motion = asset.frames.flatMap { try? Motion(name: asset.name, frames: $0) }
         }
     }

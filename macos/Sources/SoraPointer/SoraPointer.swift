@@ -50,6 +50,7 @@ private struct TargetCard: View {
     let item: Theme.Item
     let animated: Bool
     let globalFrames: Int?
+    let unavailable: String?
     let time: Double
     let offset: CGPoint?
     let report: (CGPoint) -> Void
@@ -60,13 +61,8 @@ private struct TargetCard: View {
     }
 
     private var cursor: NSCursor {
-        guard globalFrames != nil else { return preview }
-        switch item.id {
-        case .default: return .arrow
-        case .pointer: return .pointingHand
-        case .text: return .iBeam
-        default: return preview
-        }
+        if globalFrames != nil, let system = item.systemCursor { return system }
+        return preview
     }
 
     private var mode: String {
@@ -80,7 +76,16 @@ private struct TargetCard: View {
         VStack(spacing: 10) {
             Image(nsImage: preview.image).frame(height: 96)
             Text(item.label).font(.headline)
-            Text(mode).font(.caption).foregroundStyle(.secondary)
+            VStack(spacing: 3) {
+                Text(mode).foregroundStyle(.secondary)
+                if let unavailable {
+                    Text("仅窗口预览").foregroundStyle(.secondary).help(unavailable)
+                } else if item.id == .noDrop {
+                    Text("与禁止操作共用").foregroundStyle(.secondary)
+                } else {
+                    Text(globalFrames == nil ? "可全局试用" : "全局试用中").foregroundStyle(.indigo)
+                }
+            }
             ZStack {
                 Circle().stroke(.indigo.opacity(0.2)).frame(width: 48)
                 Circle().stroke(.indigo.opacity(0.6)).frame(width: 24)
@@ -114,6 +119,7 @@ private final class Session: ObservableObject {
     @Published var tsundere = false
     @Published var offsets: [Role: CGPoint] = [:]
     @Published var active: [Role: Int] = [:]
+    @Published private(set) var unavailable: [Role: String] = [:]
     @Published var seconds = 0
     @Published var status = Session.idleStatus
     private let scale: Int
@@ -122,17 +128,27 @@ private final class Session: ObservableObject {
     private var timer: Timer?
     private var signals: [DispatchSourceSignal] = []
     var commandLine = false
+    var hasTrial: Bool { trial != nil }
 
-    init(scale: Int) throws {
+    init(scale: Int, group: CursorGroup) throws {
         self.scale = scale
-        theme = try Theme(RenderedTheme(points: 48, scale: scale))
+        theme = try Theme(RenderedTheme(points: 48, scale: scale, group: group))
+        checkAvailability()
+    }
+
+    private func checkAvailability() {
+        do {
+            unavailable = try SystemCursors().prepare(theme.regular, animated: false).unavailable
+        } catch {
+            unavailable = Dictionary(uniqueKeysWithValues: theme.regular.map { ($0.id, error.localizedDescription) })
+        }
     }
 
     func select(points: Int? = nil, percent: Int? = nil, group: CursorGroup? = nil) {
         let points = points ?? theme.points
         let percent = percent ?? theme.percent
         let group = group ?? theme.group
-        guard active.isEmpty, !loading, points != theme.points || percent != theme.percent || group != theme.group else { return }
+        guard !hasTrial, !loading, points != theme.points || percent != theme.percent || group != theme.group else { return }
         if let previous, previous.points == points, previous.percent == percent, previous.group == group {
             display(previous)
             return
@@ -154,6 +170,7 @@ private final class Session: ObservableObject {
     private func display(_ next: Theme) {
         previous = theme
         theme = next
+        checkAvailability()
         offsets.removeAll()
         status = Session.idleStatus
     }
@@ -173,17 +190,23 @@ private final class Session: ObservableObject {
     }
 
     func start(duration: Int) throws {
-        guard !loading, active.isEmpty else { throw CursorError("请等待当前操作完成") }
-        guard theme.group == .common else { throw CursorError("此组仅在窗口内预览") }
+        guard !loading, !hasTrial else { throw CursorError("请等待当前操作完成") }
         let trial = try Trial()
         let items = theme.items(tsundere: tsundere)
-        active = try trial.begin(items, animated: animated)
+        do {
+            let plan = try trial.begin(items, animated: animated)
+            active = plan.frames
+            unavailable = plan.unavailable
+        } catch {
+            if trial.needsRestore { self.trial = trial }
+            throw error
+        }
         self.trial = trial
         offsets.removeAll()
         seconds = duration
         let local = items.filter { active[$0.id] == nil }.map(\.label)
         let counts = items.compactMap { item in active[item.id].map { "\(item.label) \($0) 帧" } }
-        status = "全局试用中，\(counts.joined(separator: "、"))。"
+        status = "正在试用「\(theme.group.rawValue)」，\(counts.joined(separator: "、"))。"
         if !local.isEmpty { status += "\(local.joined(separator: "、"))仅在窗口预览。" }
         let deadline = Date().addingTimeInterval(Double(duration))
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
@@ -208,6 +231,7 @@ private final class Session: ObservableObject {
                 print(status)
                 exit(0)
             }
+            checkAvailability()
         } catch {
             status = "备份已保留。\(error.localizedDescription)"
             FileHandle.standardError.write(Data((status + "\n").utf8))
@@ -223,7 +247,7 @@ private struct Preview: View {
         let groups = CursorGroup.allCases
         let index = groups.firstIndex(of: session.theme.group) ?? 0
         let common = session.theme.group == .common
-        let busy = session.loading || !session.active.isEmpty
+        let busy = session.loading || session.hasTrial
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("指针试用").font(.title2.bold())
@@ -288,7 +312,8 @@ private struct Preview: View {
                 HStack(spacing: 12) {
                     ForEach(items) { item in
                         TargetCard(item: item, animated: session.animated, globalFrames: session.active[item.id],
-                                   time: context.date.timeIntervalSinceReferenceDate, offset: session.offsets[item.id]) {
+                                   unavailable: session.unavailable[item.id], time: context.date.timeIntervalSinceReferenceDate,
+                                   offset: session.offsets[item.id]) {
                             session.offsets[item.id] = $0
                         }
                     }
@@ -297,20 +322,20 @@ private struct Preview: View {
             Text(session.loading ? "正在合成指针，完成后自动切换…" : session.status)
                 .foregroundStyle(.secondary).textSelection(.enabled).lineLimit(2, reservesSpace: true)
             HStack {
-                Text(common ? "试用期间可切换到其他应用，退出时自动恢复。" : "此组仅在窗口内预览。用左右方向键切换分组。").font(.callout)
+                let count = items.count - session.unavailable.count
+                Text(session.hasTrial ? "可切换到其他应用，按 Esc 或退出时恢复。" :
+                        "本组 \(count) / \(items.count) 项可全局试用，其他组保持原样。").font(.callout)
                 Spacer()
-                if !session.active.isEmpty || Trial.pending {
+                if session.hasTrial || Trial.pending {
                     Button(session.seconds > 0 ? "立即恢复（\(session.seconds) 秒）" : "恢复原指针") {
                         session.finish()
                     }.keyboardShortcut(.cancelAction)
-                } else if common {
-                    Button("全局试用 30 秒") {
+                } else {
+                    Button("本组全局试用 30 秒") {
                         do { try session.start(duration: 30) } catch {
                             session.status = error.localizedDescription
                         }
-                    }.buttonStyle(.borderedProminent).tint(.indigo).disabled(session.loading)
-                } else {
-                    Button("返回常用") { session.select(group: .common) }.disabled(session.loading)
+                    }.buttonStyle(.borderedProminent).tint(.indigo).disabled(session.loading || count == 0)
                 }
             }
         }
@@ -323,15 +348,15 @@ private final class SoraPointer: NSObject, NSApplicationDelegate {
     private let session: Session
     private var window: NSWindow?
 
-    init(scale: Int) throws {
-        session = try Session(scale: scale)
+    init(scale: Int, group: CursorGroup) throws {
+        session = try Session(scale: scale, group: group)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if !session.active.isEmpty { session.finish() }
-        guard !session.active.isEmpty else { return .terminateNow }
+        if session.hasTrial { session.finish() }
+        guard session.hasTrial else { return .terminateNow }
         let alert = NSAlert()
         alert.messageText = "部分指针恢复失败"
         alert.informativeText = session.status
@@ -348,6 +373,7 @@ private final class SoraPointer: NSObject, NSApplicationDelegate {
                 print(try Trial().restore())
                 return
             }
+            let application = NSApplication.shared
             let scale = NSScreen.main?.backingScaleFactor == 2 ? 2 : 1
             if arguments.first == "check" {
                 guard arguments.count <= 2, let percent = Int(arguments.count == 2 ? arguments[1] : String(Theme.defaultPercent)),
@@ -364,13 +390,15 @@ private final class SoraPointer: NSObject, NSApplicationDelegate {
                                     guard let motion = item.motion else { throw CursorError("\(item.label) 动画不可用") }
                                     print("\(points) pt @\(density)x \(percent)%", item.name, item.cursor.size, item.preview.hotSpot, motion.previews.count, "帧")
                                 }
-                                guard group == .common else { return }
-                                for tsundere in [false, true] {
+                                for tsundere in theme.alternate == nil ? [false] : [false, true] {
                                     let items = theme.items(tsundere: tsundere)
                                     for animated in [false, true] {
-                                        let changes = try system.prepare(items, animated: animated)
-                                        print(tsundere ? "傲娇" : "温和", animated ? "动态" : "静态",
-                                              changes.map { "\($0.name) \($0.replacement.frames) 帧" })
+                                        let plan = system.prepare(items, animated: animated)
+                                        for item in items {
+                                            let result = plan.frames[item.id].map { "\(item.id.names.joined(separator: ", ")) \($0) 帧" }
+                                                ?? "仅窗口，\(plan.unavailable[item.id] ?? "预检未通过")"
+                                            print(group.rawValue, item.name, animated ? "动态" : "静态", result)
+                                        }
                                     }
                                 }
                             }
@@ -379,12 +407,25 @@ private final class SoraPointer: NSObject, NSApplicationDelegate {
                 }
                 return
             }
-            let app = try SoraPointer(scale: scale)
+            var group = CursorGroup.common
+            var duration: Int?
+            let animated = arguments.dropFirst(2).first == "motion"
+            if !arguments.isEmpty {
+                let options = arguments.dropFirst(animated ? 3 : 2)
+                let groups = CursorGroup.allCases
+                guard arguments.first == "trial", arguments.count >= 2, let seconds = Int(arguments[1]),
+                      (1...60).contains(seconds), options.count <= 1,
+                      let number = Int(options.first ?? "1"), (1...groups.count).contains(number) else {
+                    throw CursorError("用法：SoraPointer [check [比例] | trial 1…60 [motion] [组号 1…\(groups.count)] | restore]")
+                }
+                duration = seconds
+                group = groups[number - 1]
+            }
+            let app = try SoraPointer(scale: scale, group: group)
             app.session.observeExits()
-            if arguments.first == "trial", arguments.count == 2 || (arguments.count == 3 && arguments[2] == "motion"),
-               let duration = Int(arguments[1]), (1...60).contains(duration) {
+            if let duration {
                 app.session.commandLine = true
-                app.session.animated = arguments.count == 3
+                app.session.animated = animated
                 try app.session.start(duration: duration)
                 print("\(app.session.status) \(duration) 秒后自动恢复，按 Control-C 提前结束。")
                 fflush(stdout)
@@ -392,8 +433,6 @@ private final class SoraPointer: NSObject, NSApplicationDelegate {
                 app.session.finish()
                 return
             }
-            guard arguments.isEmpty else { throw CursorError("用法：SoraPointer [check [比例] | trial 1…60 [motion] | restore]") }
-            let application = NSApplication.shared
             application.delegate = app
             application.setActivationPolicy(.regular)
             let menu = NSMenu()
