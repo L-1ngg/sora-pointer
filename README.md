@@ -4,6 +4,21 @@
 
 已提供 38 种指针的动态和静态素材，尚无可安装的主题包。
 
+## macOS 静态试用版
+
+使用 macOS 14 或更高版本和 Swift 5.9 或更高版本，在仓库根目录运行以下命令。构建脚本只生成供本机试用的应用，无需安装。
+
+```sh
+sh macos/build-app.sh
+open macos/.build/SoraPointer.app
+```
+
+1. 选择 32 或 48 pt（屏幕上的逻辑尺寸）。把鼠标移入常规选择、链接选择、文本选择或等待的圆环，点击后查看落点相对圆心的偏差。
+2. 点击「全局试用 30 秒」，再切换到其他应用。程序会先检查能否原样恢复每个状态，无法恢复的状态只在窗口内预览。全局替换使用 macOS 私有接口，实际支持范围随系统版本而异。
+3. 点击「立即恢复」、按 Esc 或正常退出均可提前恢复。若程序被强制结束，重新打开后点击「恢复原指针」，或运行 `swift run --package-path macos SoraPointer restore`。试用期间被其他程序改动的指针会保留，冲突备份存放在 `~/Library/Application Support/SoraPointer/`。
+
+开发时可用 `swift run --package-path macos SoraPointer check` 检查素材和恢复能力，不替换系统指针。`swift run --package-path macos SoraPointer trial 5` 会实际试用 5 秒，可用 Control-C 提前恢复。
+
 ## 动态指针
 
 [温和探头](art/motion/gif/default.gif) · [傲娇偷看](art/motion/gif/tsundere.gif) · [抱兔熟睡](art/motion/gif/wait.gif) · [全部动图预览](art/motion/gif/) · [动态清单](art/motion/motion.json)
