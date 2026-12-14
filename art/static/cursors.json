@@ -394,7 +394,7 @@
       "label": "垂直调整",
       "master": "masters/ns-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-ns.png",
         "layers/symbols/ns-resize.png"
       ],
       "hotspot": [
@@ -436,7 +436,7 @@
       "label": "左上 · 右下",
       "master": "masters/nwse-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-nwse.png",
         "layers/symbols/nwse-resize.png"
       ],
       "hotspot": [
@@ -478,7 +478,7 @@
       "label": "右上 · 左下",
       "master": "masters/nesw-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-nesw.png",
         "layers/symbols/nesw-resize.png"
       ],
       "hotspot": [
@@ -562,7 +562,7 @@
       "label": "调整行高",
       "master": "masters/row-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-ns.png",
         "layers/symbols/row-resize.png"
       ],
       "hotspot": [
@@ -646,7 +646,7 @@
       "label": "上边缘",
       "master": "masters/n-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-ns.png",
         "layers/symbols/n-resize.png"
       ],
       "hotspot": [
@@ -688,7 +688,7 @@
       "label": "右上角",
       "master": "masters/ne-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-nesw.png",
         "layers/symbols/ne-resize.png"
       ],
       "hotspot": [
@@ -772,7 +772,7 @@
       "label": "右下角",
       "master": "masters/se-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-nwse.png",
         "layers/symbols/se-resize.png"
       ],
       "hotspot": [
@@ -814,7 +814,7 @@
       "label": "下边缘",
       "master": "masters/s-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-ns.png",
         "layers/symbols/s-resize.png"
       ],
       "hotspot": [
@@ -856,7 +856,7 @@
       "label": "左下角",
       "master": "masters/sw-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-nesw.png",
         "layers/symbols/sw-resize.png"
       ],
       "hotspot": [
@@ -940,7 +940,7 @@
       "label": "左上角",
       "master": "masters/nw-resize.png",
       "layers": [
-        "layers/portraits/measure.png",
+        "layers/portraits/measure-nwse.png",
         "layers/symbols/nw-resize.png"
       ],
       "hotspot": [
