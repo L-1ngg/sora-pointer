@@ -7,6 +7,10 @@
     240,
     96
   ],
+  "portraitCell": [
+    192,
+    144
+  ],
   "sizes": [
     32,
     48,
@@ -24,6 +28,7 @@
       "label": "链接选择",
       "gif": "gif/pointer.gif",
       "atlas": "frames/pointer.webp",
+      "portraitAtlas": "portraits/pointer.webp",
       "hotspots": {
         "32": [
           5,
@@ -47,6 +52,7 @@
       "label": "可抓取",
       "gif": "gif/grab.gif",
       "atlas": "frames/grab.webp",
+      "portraitAtlas": "portraits/grab.webp",
       "hotspots": {
         "32": [
           7,
@@ -70,6 +76,7 @@
       "label": "抓取中",
       "gif": "gif/grabbing.gif",
       "atlas": "frames/grabbing.webp",
+      "portraitAtlas": "portraits/grabbing.webp",
       "hotspots": {
         "32": [
           7,
@@ -93,6 +100,7 @@
       "label": "拖动复制",
       "gif": "gif/copy.gif",
       "atlas": "frames/copy.webp",
+      "portraitAtlas": "portraits/copy.webp",
       "hotspots": {
         "32": [
           2,
@@ -116,6 +124,7 @@
       "label": "帮助选择",
       "gif": "gif/help.gif",
       "atlas": "frames/help.webp",
+      "portraitAtlas": "portraits/help.webp",
       "hotspots": {
         "32": [
           6,
@@ -139,6 +148,7 @@
       "label": "后台处理",
       "gif": "gif/progress.gif",
       "atlas": "frames/progress.webp",
+      "portraitAtlas": "portraits/progress.webp",
       "hotspots": {
         "32": [
           5,
@@ -162,6 +172,7 @@
       "label": "文本选择",
       "gif": "gif/text.gif",
       "atlas": "frames/text.webp",
+      "portraitAtlas": "portraits/text.webp",
       "hotspots": {
         "32": [
           6,
@@ -185,6 +196,7 @@
       "label": "竖排文本",
       "gif": "gif/vertical-text.gif",
       "atlas": "frames/vertical-text.webp",
+      "portraitAtlas": "portraits/vertical-text.webp",
       "hotspots": {
         "32": [
           7,
@@ -208,6 +220,7 @@
       "label": "手写",
       "gif": "gif/handwriting.gif",
       "atlas": "frames/handwriting.webp",
+      "portraitAtlas": "portraits/handwriting.webp",
       "hotspots": {
         "32": [
           2,
@@ -231,6 +244,7 @@
       "label": "选择单元格",
       "gif": "gif/cell.gif",
       "atlas": "frames/cell.webp",
+      "portraitAtlas": "portraits/cell.webp",
       "hotspots": {
         "32": [
           7,
@@ -254,6 +268,7 @@
       "label": "精确选择",
       "gif": "gif/crosshair.gif",
       "atlas": "frames/crosshair.webp",
+      "portraitAtlas": "portraits/crosshair.webp",
       "hotspots": {
         "32": [
           7,
@@ -277,6 +292,7 @@
       "label": "位置选择",
       "gif": "gif/pin.gif",
       "atlas": "frames/pin.webp",
+      "portraitAtlas": "portraits/pin.webp",
       "hotspots": {
         "32": [
           5,
@@ -300,6 +316,7 @@
       "label": "创建快捷方式",
       "gif": "gif/alias.gif",
       "atlas": "frames/alias.webp",
+      "portraitAtlas": "portraits/alias.webp",
       "hotspots": {
         "32": [
           7,
@@ -323,6 +340,7 @@
       "label": "快捷菜单",
       "gif": "gif/context-menu.gif",
       "atlas": "frames/context-menu.webp",
+      "portraitAtlas": "portraits/context-menu.webp",
       "hotspots": {
         "32": [
           2,
@@ -346,6 +364,7 @@
       "label": "人员选择",
       "gif": "gif/person.gif",
       "atlas": "frames/person.webp",
+      "portraitAtlas": "portraits/person.webp",
       "hotspots": {
         "32": [
           2,
@@ -369,6 +388,7 @@
       "label": "询问拖放方式",
       "gif": "gif/dnd-ask.gif",
       "atlas": "frames/dnd-ask.webp",
+      "portraitAtlas": "portraits/dnd-ask.webp",
       "hotspots": {
         "32": [
           2,
@@ -392,6 +412,7 @@
       "label": "禁止操作",
       "gif": "gif/not-allowed.gif",
       "atlas": "frames/not-allowed.webp",
+      "portraitAtlas": "portraits/not-allowed.webp",
       "hotspots": {
         "32": [
           6,
@@ -415,6 +436,7 @@
       "label": "禁止放下",
       "gif": "gif/no-drop.gif",
       "atlas": "frames/no-drop.webp",
+      "portraitAtlas": "portraits/not-allowed.webp",
       "hotspots": {
         "32": [
           6,
@@ -438,6 +460,7 @@
       "label": "移动",
       "gif": "gif/move.gif",
       "atlas": "frames/move.webp",
+      "portraitAtlas": "portraits/move.webp",
       "hotspots": {
         "32": [
           7,
@@ -461,6 +484,7 @@
       "label": "全向滚动",
       "gif": "gif/all-scroll.gif",
       "atlas": "frames/all-scroll.webp",
+      "portraitAtlas": "portraits/all-scroll.webp",
       "hotspots": {
         "32": [
           7,
@@ -484,6 +508,7 @@
       "label": "放大",
       "gif": "gif/zoom-in.gif",
       "atlas": "frames/zoom-in.webp",
+      "portraitAtlas": "portraits/zoom-in.webp",
       "hotspots": {
         "32": [
           6,
@@ -507,6 +532,7 @@
       "label": "缩小",
       "gif": "gif/zoom-out.gif",
       "atlas": "frames/zoom-out.webp",
+      "portraitAtlas": "portraits/zoom-in.webp",
       "hotspots": {
         "32": [
           6,
@@ -530,6 +556,7 @@
       "label": "水平调整",
       "gif": "gif/ew-resize.gif",
       "atlas": "frames/ew-resize.webp",
+      "portraitAtlas": "portraits/ew-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -553,6 +580,7 @@
       "label": "垂直调整",
       "gif": "gif/ns-resize.gif",
       "atlas": "frames/ns-resize.webp",
+      "portraitAtlas": "portraits/ns-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -576,6 +604,7 @@
       "label": "左上 · 右下",
       "gif": "gif/nwse-resize.gif",
       "atlas": "frames/nwse-resize.webp",
+      "portraitAtlas": "portraits/nwse-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -599,6 +628,7 @@
       "label": "右上 · 左下",
       "gif": "gif/nesw-resize.gif",
       "atlas": "frames/nesw-resize.webp",
+      "portraitAtlas": "portraits/nesw-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -622,6 +652,7 @@
       "label": "调整列宽",
       "gif": "gif/col-resize.gif",
       "atlas": "frames/col-resize.webp",
+      "portraitAtlas": "portraits/ew-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -645,6 +676,7 @@
       "label": "调整行高",
       "gif": "gif/row-resize.gif",
       "atlas": "frames/row-resize.webp",
+      "portraitAtlas": "portraits/ns-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -668,6 +700,7 @@
       "label": "左边缘",
       "gif": "gif/w-resize.gif",
       "atlas": "frames/w-resize.webp",
+      "portraitAtlas": "portraits/ew-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -691,6 +724,7 @@
       "label": "右边缘",
       "gif": "gif/e-resize.gif",
       "atlas": "frames/e-resize.webp",
+      "portraitAtlas": "portraits/ew-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -714,6 +748,7 @@
       "label": "上边缘",
       "gif": "gif/n-resize.gif",
       "atlas": "frames/n-resize.webp",
+      "portraitAtlas": "portraits/ns-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -737,6 +772,7 @@
       "label": "下边缘",
       "gif": "gif/s-resize.gif",
       "atlas": "frames/s-resize.webp",
+      "portraitAtlas": "portraits/ns-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -760,6 +796,7 @@
       "label": "左上角",
       "gif": "gif/nw-resize.gif",
       "atlas": "frames/nw-resize.webp",
+      "portraitAtlas": "portraits/nwse-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -783,6 +820,7 @@
       "label": "右下角",
       "gif": "gif/se-resize.gif",
       "atlas": "frames/se-resize.webp",
+      "portraitAtlas": "portraits/nwse-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -806,6 +844,7 @@
       "label": "右上角",
       "gif": "gif/ne-resize.gif",
       "atlas": "frames/ne-resize.webp",
+      "portraitAtlas": "portraits/nesw-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -829,6 +868,7 @@
       "label": "左下角",
       "gif": "gif/sw-resize.gif",
       "atlas": "frames/sw-resize.webp",
+      "portraitAtlas": "portraits/nesw-resize.webp",
       "hotspots": {
         "32": [
           7,
@@ -852,6 +892,7 @@
       "label": "常规选择",
       "gif": "gif/default.gif",
       "atlas": "frames/default.webp",
+      "portraitAtlas": "portraits/default.webp",
       "hotspots": {
         "32": [
           2,
@@ -876,6 +917,7 @@
       "variantOf": "default",
       "gif": "gif/tsundere.gif",
       "atlas": "frames/tsundere.webp",
+      "portraitAtlas": "portraits/tsundere.webp",
       "hotspots": {
         "32": [
           2,
@@ -899,6 +941,7 @@
       "label": "等待",
       "gif": "gif/wait.gif",
       "atlas": "frames/wait.webp",
+      "portraitAtlas": "portraits/wait.webp",
       "hotspots": {
         "32": [
           5,

@@ -11,6 +11,15 @@ struct CursorError: LocalizedError {
 
 enum Role: String, CaseIterable, Identifiable {
     case `default`, pointer, text, wait
+    case verticalText = "vertical-text", handwriting, crosshair, cell
+    case grab, grabbing, move, allScroll = "all-scroll"
+    case copy, alias, contextMenu = "context-menu", ask = "dnd-ask"
+    case help, person, pin
+    case progress, notAllowed = "not-allowed", noDrop = "no-drop"
+    case zoomIn = "zoom-in", zoomOut = "zoom-out", column = "col-resize", row = "row-resize"
+    case horizontal = "ew-resize", vertical = "ns-resize", nwse = "nwse-resize", nesw = "nesw-resize"
+    case west = "w-resize", east = "e-resize", north = "n-resize", south = "s-resize"
+    case northWest = "nw-resize", southEast = "se-resize", northEast = "ne-resize", southWest = "sw-resize"
 
     var id: String { rawValue }
 
@@ -20,26 +29,55 @@ enum Role: String, CaseIterable, Identifiable {
         case .pointer: return ["com.apple.cursor.13"]
         case .text: return ["com.apple.coregraphics.IBeamS", "com.apple.coregraphics.IBeam"]
         case .wait: return ["com.apple.coregraphics.Wait"]
+        default: return []
+        }
+    }
+}
+
+enum CursorGroup: String, CaseIterable {
+    case common = "常用", editing = "文本与绘制", moving = "抓取与移动", dragging = "拖放与菜单"
+    case selection = "辅助选择", processing = "处理与限制", zoom = "缩放与行列"
+    case axes = "双向调整", edges = "窗口边缘", corners = "窗口四角"
+
+    var roles: [Role] {
+        switch self {
+        case .common: return [.default, .pointer, .text, .wait]
+        case .editing: return [.verticalText, .handwriting, .crosshair, .cell]
+        case .moving: return [.grab, .grabbing, .move, .allScroll]
+        case .dragging: return [.copy, .alias, .contextMenu, .ask]
+        case .selection: return [.help, .person, .pin]
+        case .processing: return [.progress, .notAllowed, .noDrop]
+        case .zoom: return [.zoomIn, .zoomOut, .column, .row]
+        case .axes: return [.horizontal, .vertical, .nwse, .nesw]
+        case .edges: return [.west, .east, .north, .south]
+        case .corners: return [.northWest, .southEast, .northEast, .southWest]
         }
     }
 }
 
 struct Bitmap: Codable, Equatable {
+    static let maxDimension = 16384
     private static let format = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
     let width: Int
     let height: Int
     let pixels: Data
 
-    init(_ image: CGImage) throws {
-        width = image.width
-        height = image.height
+    init(width: Int, height: Int, draw: (CGContext) -> Void) throws {
+        self.width = width
+        self.height = height
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                                       bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: Self.format), let buffer = context.data else {
             throw CursorError("无法读取指针像素")
         }
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        draw(context)
         pixels = Data(bytes: buffer, count: context.bytesPerRow * height)
+    }
+
+    init(_ image: CGImage) throws {
+        try self.init(width: image.width, height: image.height) { context in
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
     }
 
     init(stacking frames: [Bitmap]) {
@@ -50,13 +88,13 @@ struct Bitmap: Codable, Equatable {
         pixels = strip
     }
 
-    func image() throws -> CGImage {
-        guard (1...16384).contains(width), (1...16384).contains(height), pixels.count == width * height * 4,
+    func image(interpolate: Bool = false) throws -> CGImage {
+        guard (1...Self.maxDimension).contains(width), (1...Self.maxDimension).contains(height), pixels.count == width * height * 4,
               let provider = CGDataProvider(data: pixels as CFData),
               let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
                                   bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGBitmapInfo(rawValue: Self.format), provider: provider,
-                                  decode: nil, shouldInterpolate: false, intent: .defaultIntent) else {
+                                  decode: nil, shouldInterpolate: interpolate, intent: .defaultIntent) else {
             throw CursorError("指针位图数据不完整")
         }
         return image
@@ -85,47 +123,76 @@ struct Motion {
     struct Manifest: Decodable {
         struct State: Decodable {
             let atlas: String
+            let portraitAtlas: String?
             let variantOf: String?
             let hotspots: [String: [Int]]
         }
         let fps, frames, columns: Int
         let loop: Bool
         let cell, sizes, offsets: [Int]
+        let portraitCell: [Int]?
         let states: [String: State]
     }
 
-    static let interval = 1.0 / 20
+    private static let fps = 20
+    static let interval = 1.0 / Double(fps)
     let previews: [NSCursor]
     let samples: [Int]
     let sampleInterval: Double
     private let frames: [Cursor]
 
-    init(root: URL, manifest: Manifest, name: String, hotspots: [String: [Int]], base: Cursor) throws {
-        guard manifest.loop, manifest.fps == 20, manifest.frames == 120, manifest.columns == 12,
+    static func render(root: URL, manifest: Manifest, name: String, hotspots: [String: [Int]], base: Cursor,
+                       layout: PortraitLayout?) throws -> [Cursor] {
+        guard manifest.loop, manifest.fps == fps, manifest.frames == 120, manifest.columns == 12,
               manifest.cell == [240, 96], manifest.sizes == [32, 48, 64, 96], manifest.offsets == [0, 32, 80, 144],
               let state = manifest.states[name], state.hotspots == hotspots,
-              name != "tsundere" || state.variantOf == "default",
-              let source = CGImageSourceCreateWithURL(root.appending(path: state.atlas) as CFURL, nil),
-              let sheet = CGImageSourceCreateImageAtIndex(source, 0, nil),
-              sheet.width == manifest.columns * manifest.cell[0],
-              sheet.height == manifest.frames / manifest.columns * manifest.cell[1] else {
-            throw CursorError("\(name) 动画图集或点击坐标无效")
+              name != "tsundere" || state.variantOf == "default" else {
+            throw CursorError("\(name) 动画清单或点击坐标无效")
         }
-        let decoded = try Bitmap(sheet).image()
-        frames = try (0..<manifest.frames).map { index in
-            let left = index % manifest.columns * manifest.cell[0]
-            let top = index / manifest.columns * manifest.cell[1]
-            let images = try base.images.map { image -> Bitmap in
-                let side = image.width
-                guard let slot = manifest.sizes.firstIndex(of: side),
-                      let crop = decoded.cropping(to: CGRect(x: left + manifest.offsets[slot], y: top,
-                                                            width: side, height: side)) else {
-                    throw CursorError("\(name) 第 \(index + 1) 帧裁切失败")
+        func atlas(_ path: String, width: Int, height: Int) throws -> CGImage {
+            guard let source = CGImageSourceCreateWithURL(root.appending(path: path) as CFURL, nil),
+                  let sheet = CGImageSourceCreateImageAtIndex(source, 0, nil),
+                  sheet.width == manifest.columns * width,
+                  sheet.height == manifest.frames / manifest.columns * height else {
+                throw CursorError("\(name) 动画图集无效")
+            }
+            return try Bitmap(sheet).image(interpolate: true)
+        }
+        let original = layout == nil || layout?.wheel == true
+            ? try atlas(state.atlas, width: manifest.cell[0], height: manifest.cell[1]) : nil
+        var portraits: CGImage?
+        if layout != nil {
+            guard manifest.portraitCell == [192, 144], let path = state.portraitAtlas else {
+                throw CursorError("\(name) 人物动画配置无效")
+            }
+            portraits = try atlas(path, width: 192, height: 144)
+        }
+        return try (0..<manifest.frames).map { index in
+            let column = index % manifest.columns, row = index / manifest.columns
+            let portrait = portraits?.cropping(to: CGRect(x: column * 192, y: row * 144, width: 192, height: 144))
+            let images = try [1, 2].map { density -> Bitmap in
+                var tile: CGImage?
+                if let original {
+                    let side = (layout?.points ?? Int(base.size.width)) * density
+                    guard let slot = manifest.sizes.firstIndex(of: side),
+                          let crop = original.cropping(to: CGRect(x: column * manifest.cell[0] + manifest.offsets[slot],
+                                                                 y: row * manifest.cell[1], width: side, height: side)) else {
+                        throw CursorError("\(name) 第 \(index + 1) 帧裁切失败")
+                    }
+                    tile = crop
                 }
-                return try Bitmap(crop)
+                if let layout, let portrait {
+                    return try layout.render(portrait, density: density, wheel: tile)
+                }
+                guard layout == nil, let tile else { throw CursorError("\(name) 人物帧缺失") }
+                return try Bitmap(tile)
             }
             return Cursor(size: base.size, hotspot: base.hotspot, frames: 1, duration: 0, images: images)
         }
+    }
+
+    init(name: String, frames: [Cursor]) throws {
+        self.frames = frames
         previews = try frames.map { try $0.preview() }
         let range: Range<Int>
         switch name {
@@ -135,7 +202,7 @@ struct Motion {
         default: range = 0..<120
         }
         samples = (0..<24).map { range.lowerBound + ($0 * range.count + 12) / 24 }
-        sampleInterval = Double(Float(range.count) / Float(manifest.fps * samples.count))
+        sampleInterval = Double(Float(range.count) / Float(Self.fps * samples.count))
     }
 
     func strip(compact: Bool) -> Cursor {
@@ -155,13 +222,61 @@ struct Motion {
 }
 
 struct Theme {
+    static let percentages = [100, 125, 150, 175, 200]
+    static let defaultPercent = 150
+    let group: CursorGroup
+    let points: Int
+    let percent: Int
+
     struct Item: Identifiable {
         let id: Role
+        let name: String
         let label: String
         let cursor: Cursor
         let preview: NSCursor
         let motion: Motion?
+
+        init(_ asset: RenderedTheme.Asset) throws {
+            id = asset.id
+            name = asset.name
+            label = asset.label
+            cursor = asset.cursor
+            preview = try asset.cursor.preview()
+            motion = asset.frames.flatMap { try? Motion(name: asset.name, frames: $0) }
+        }
     }
+
+    let regular: [Item]
+    let alternate: Item?
+
+    func items(tsundere: Bool) -> [Item] {
+        guard tsundere, let alternate else { return regular }
+        return regular.map { $0.id == .default ? alternate : $0 }
+    }
+
+    init(_ rendered: RenderedTheme) throws {
+        group = rendered.group
+        points = rendered.points
+        percent = rendered.percent
+        regular = try rendered.regular.map(Item.init)
+        alternate = try rendered.alternate.map(Item.init)
+    }
+}
+
+struct RenderedTheme: Sendable {
+    struct Asset: Sendable {
+        let id: Role
+        let name: String
+        let label: String
+        let cursor: Cursor
+        let frames: [Cursor]?
+    }
+
+    let group: CursorGroup
+    let points: Int
+    let percent: Int
+    let regular: [Asset]
+    let alternate: Asset?
 
     private struct Manifest: Decodable {
         struct State: Decodable {
@@ -170,20 +285,17 @@ struct Theme {
                 let hotspot: [Int]
             }
             let label: String
+            let layers: [String]
             let png: [String: Variant]
         }
         let hotspotOrigin: String
         let states: [String: State]
     }
 
-    private let regular: [Item]
-    private let alternate: Item
-
-    func items(tsundere: Bool) -> [Item] {
-        tsundere ? regular.map { $0.id == .default ? alternate : $0 } : regular
-    }
-
-    init(points: Int, scale: Int) throws {
+    init(points: Int, scale: Int, percent: Int = Theme.defaultPercent, group: CursorGroup = .common) throws {
+        self.group = group
+        self.points = points
+        self.percent = percent
         let root: URL
         if Bundle.main.bundleURL.pathExtension == "app", let resources = Bundle.main.resourceURL {
             root = resources
@@ -193,18 +305,19 @@ struct Theme {
         }
         let data = try Data(contentsOf: root.appending(path: "static/cursors.json"))
         let manifest = try JSONDecoder().decode(Manifest.self, from: data)
-        guard manifest.hotspotOrigin == "top-left", [32, 48].contains(points), [1, 2].contains(scale) else {
+        guard manifest.hotspotOrigin == "top-left", [32, 48].contains(points), [1, 2].contains(scale),
+              Theme.percentages.contains(percent) else {
             throw CursorError("不支持的指针尺寸或坐标原点")
         }
         let motionRoot = root.appending(path: "motion")
         let motionManifest = try? JSONDecoder().decode(Motion.Manifest.self, from: Data(contentsOf: motionRoot.appending(path: "motion.json")))
-        func load(_ role: Role, tsundere: Bool = false) throws -> Item {
+        func load(_ role: Role, tsundere: Bool = false) throws -> Asset {
             guard let state = manifest.states[role.rawValue] else {
                 throw CursorError("缺少状态 \(role.rawValue)")
             }
             let folder = root.appending(path: tsundere ? "tsundere" : "static")
             var hotspot = CGPoint.zero
-            let images = try [1, 2].map { density -> Bitmap in
+            let images = try [1, 2].map { density -> CGImage in
                 let side = points * density
                 guard let variant = state.png[String(side)], variant.hotspot.count == 2,
                       variant.hotspot.allSatisfy({ (0..<side).contains($0) }),
@@ -217,17 +330,33 @@ struct Theme {
                     hotspot = CGPoint(x: CGFloat(variant.hotspot[0]) / CGFloat(scale),
                                       y: CGFloat(variant.hotspot[1]) / CGFloat(scale))
                 }
-                return try Bitmap(image)
+                return image
             }
-            let cursor = Cursor(size: CGSize(width: points, height: points), hotspot: hotspot,
-                                frames: 1, duration: 0, images: images)
+            let layout: PortraitLayout?
+            let cursor: Cursor
+            if percent == 100 {
+                layout = nil
+                cursor = Cursor(size: CGSize(width: points, height: points), hotspot: hotspot,
+                                frames: 1, duration: 0, images: try images.map(Bitmap.init))
+            } else {
+                guard let portrait = state.layers.first(where: { $0.hasPrefix("layers/portraits/") }) else {
+                    throw CursorError("缺少\(state.label)的分层配置")
+                }
+                let symbols = state.layers.filter { $0.hasPrefix("layers/symbols/") }
+                    .map { root.appending(path: "static/\($0)") }
+                let composition = try PortraitLayout(role: role, points: points, percent: percent,
+                                                     originals: images, portrait: folder.appending(path: portrait), layers: symbols)
+                layout = composition
+                cursor = try composition.cursor(hotspot: hotspot)
+            }
             let name = tsundere ? "tsundere" : role.rawValue
-            let motion = motionManifest.flatMap {
-                try? Motion(root: motionRoot, manifest: $0, name: name, hotspots: state.png.mapValues(\.hotspot), base: cursor)
+            let frames = motionManifest.flatMap {
+                try? Motion.render(root: motionRoot, manifest: $0, name: name, hotspots: state.png.mapValues(\.hotspot),
+                                   base: cursor, layout: layout)
             }
-            return try Item(id: role, label: state.label, cursor: cursor, preview: cursor.preview(), motion: motion)
+            return Asset(id: role, name: name, label: state.label, cursor: cursor, frames: frames)
         }
-        regular = try Role.allCases.map { try load($0) }
-        alternate = try load(.default, tsundere: true)
+        regular = try group.roles.map { try load($0) }
+        alternate = group == .common ? try load(.default, tsundere: true) : nil
     }
 }

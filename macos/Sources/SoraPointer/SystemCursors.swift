@@ -77,7 +77,7 @@ struct SystemCursors {
 
     func prepare(_ items: [Theme.Item], animated: Bool) throws -> [Change] {
         var changes: [Change] = []
-        for item in items {
+        for item in items where !item.id.names.isEmpty {
             do {
                 let originals = try item.id.names.map { name in
                     let original = try current(name)
@@ -87,6 +87,8 @@ struct SystemCursors {
                 var replacement = item.cursor
                 if animated, let motion = item.motion {
                     for compact in [false, true] {
+                        let count = compact ? motion.samples.count : motion.previews.count
+                        if item.cursor.images.contains(where: { $0.height * count > Bitmap.maxDimension }) { continue }
                         let candidate = motion.strip(compact: compact)
                         do {
                             try roundTrip(candidate)
