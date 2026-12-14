@@ -1,0 +1,922 @@
+{
+  "fps": 20,
+  "frames": 120,
+  "loop": true,
+  "columns": 12,
+  "cell": [
+    240,
+    96
+  ],
+  "sizes": [
+    32,
+    48,
+    64,
+    96
+  ],
+  "offsets": [
+    0,
+    32,
+    80,
+    144
+  ],
+  "states": {
+    "pointer": {
+      "label": "链接选择",
+      "gif": "gif/pointer.gif",
+      "atlas": "frames/pointer.webp",
+      "hotspots": {
+        "32": [
+          5,
+          2
+        ],
+        "48": [
+          8,
+          3
+        ],
+        "64": [
+          10,
+          4
+        ],
+        "96": [
+          15,
+          6
+        ]
+      }
+    },
+    "grab": {
+      "label": "可抓取",
+      "gif": "gif/grab.gif",
+      "atlas": "frames/grab.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          21
+        ],
+        "96": [
+          21,
+          31
+        ]
+      }
+    },
+    "grabbing": {
+      "label": "抓取中",
+      "gif": "gif/grabbing.gif",
+      "atlas": "frames/grabbing.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          21
+        ],
+        "96": [
+          21,
+          31
+        ]
+      }
+    },
+    "copy": {
+      "label": "拖动复制",
+      "gif": "gif/copy.gif",
+      "atlas": "frames/copy.webp",
+      "hotspots": {
+        "32": [
+          2,
+          2
+        ],
+        "48": [
+          3,
+          4
+        ],
+        "64": [
+          4,
+          5
+        ],
+        "96": [
+          6,
+          7
+        ]
+      }
+    },
+    "help": {
+      "label": "帮助选择",
+      "gif": "gif/help.gif",
+      "atlas": "frames/help.webp",
+      "hotspots": {
+        "32": [
+          6,
+          11
+        ],
+        "48": [
+          9,
+          16
+        ],
+        "64": [
+          12,
+          22
+        ],
+        "96": [
+          18,
+          32
+        ]
+      }
+    },
+    "progress": {
+      "label": "后台处理",
+      "gif": "gif/progress.gif",
+      "atlas": "frames/progress.webp",
+      "hotspots": {
+        "32": [
+          5,
+          9
+        ],
+        "48": [
+          8,
+          14
+        ],
+        "64": [
+          11,
+          18
+        ],
+        "96": [
+          16,
+          27
+        ]
+      }
+    },
+    "text": {
+      "label": "文本选择",
+      "gif": "gif/text.gif",
+      "atlas": "frames/text.webp",
+      "hotspots": {
+        "32": [
+          6,
+          11
+        ],
+        "48": [
+          9,
+          16
+        ],
+        "64": [
+          12,
+          22
+        ],
+        "96": [
+          18,
+          33
+        ]
+      }
+    },
+    "vertical-text": {
+      "label": "竖排文本",
+      "gif": "gif/vertical-text.gif",
+      "atlas": "frames/vertical-text.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          16
+        ],
+        "64": [
+          14,
+          21
+        ],
+        "96": [
+          21,
+          31
+        ]
+      }
+    },
+    "handwriting": {
+      "label": "手写",
+      "gif": "gif/handwriting.gif",
+      "atlas": "frames/handwriting.webp",
+      "hotspots": {
+        "32": [
+          2,
+          14
+        ],
+        "48": [
+          3,
+          22
+        ],
+        "64": [
+          3,
+          30
+        ],
+        "96": [
+          5,
+          45
+        ]
+      }
+    },
+    "cell": {
+      "label": "选择单元格",
+      "gif": "gif/cell.gif",
+      "atlas": "frames/cell.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          10,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          21,
+          30
+        ]
+      }
+    },
+    "crosshair": {
+      "label": "精确选择",
+      "gif": "gif/crosshair.gif",
+      "atlas": "frames/crosshair.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          21,
+          30
+        ]
+      }
+    },
+    "pin": {
+      "label": "位置选择",
+      "gif": "gif/pin.gif",
+      "atlas": "frames/pin.webp",
+      "hotspots": {
+        "32": [
+          5,
+          15
+        ],
+        "48": [
+          8,
+          23
+        ],
+        "64": [
+          11,
+          30
+        ],
+        "96": [
+          16,
+          46
+        ]
+      }
+    },
+    "alias": {
+      "label": "创建快捷方式",
+      "gif": "gif/alias.gif",
+      "atlas": "frames/alias.webp",
+      "hotspots": {
+        "32": [
+          7,
+          3
+        ],
+        "48": [
+          11,
+          5
+        ],
+        "64": [
+          15,
+          6
+        ],
+        "96": [
+          22,
+          10
+        ]
+      }
+    },
+    "context-menu": {
+      "label": "快捷菜单",
+      "gif": "gif/context-menu.gif",
+      "atlas": "frames/context-menu.webp",
+      "hotspots": {
+        "32": [
+          2,
+          2
+        ],
+        "48": [
+          3,
+          4
+        ],
+        "64": [
+          4,
+          5
+        ],
+        "96": [
+          6,
+          7
+        ]
+      }
+    },
+    "person": {
+      "label": "人员选择",
+      "gif": "gif/person.gif",
+      "atlas": "frames/person.webp",
+      "hotspots": {
+        "32": [
+          2,
+          2
+        ],
+        "48": [
+          3,
+          4
+        ],
+        "64": [
+          4,
+          5
+        ],
+        "96": [
+          6,
+          7
+        ]
+      }
+    },
+    "dnd-ask": {
+      "label": "询问拖放方式",
+      "gif": "gif/dnd-ask.gif",
+      "atlas": "frames/dnd-ask.webp",
+      "hotspots": {
+        "32": [
+          2,
+          2
+        ],
+        "48": [
+          3,
+          4
+        ],
+        "64": [
+          4,
+          5
+        ],
+        "96": [
+          6,
+          7
+        ]
+      }
+    },
+    "not-allowed": {
+      "label": "禁止操作",
+      "gif": "gif/not-allowed.gif",
+      "atlas": "frames/not-allowed.webp",
+      "hotspots": {
+        "32": [
+          6,
+          9
+        ],
+        "48": [
+          10,
+          14
+        ],
+        "64": [
+          13,
+          19
+        ],
+        "96": [
+          19,
+          28
+        ]
+      }
+    },
+    "no-drop": {
+      "label": "禁止放下",
+      "gif": "gif/no-drop.gif",
+      "atlas": "frames/no-drop.webp",
+      "hotspots": {
+        "32": [
+          6,
+          9
+        ],
+        "48": [
+          10,
+          14
+        ],
+        "64": [
+          13,
+          19
+        ],
+        "96": [
+          19,
+          28
+        ]
+      }
+    },
+    "move": {
+      "label": "移动",
+      "gif": "gif/move.gif",
+      "atlas": "frames/move.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "all-scroll": {
+      "label": "全向滚动",
+      "gif": "gif/all-scroll.gif",
+      "atlas": "frames/all-scroll.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "zoom-in": {
+      "label": "放大",
+      "gif": "gif/zoom-in.gif",
+      "atlas": "frames/zoom-in.webp",
+      "hotspots": {
+        "32": [
+          6,
+          8
+        ],
+        "48": [
+          9,
+          12
+        ],
+        "64": [
+          12,
+          16
+        ],
+        "96": [
+          18,
+          24
+        ]
+      }
+    },
+    "zoom-out": {
+      "label": "缩小",
+      "gif": "gif/zoom-out.gif",
+      "atlas": "frames/zoom-out.webp",
+      "hotspots": {
+        "32": [
+          6,
+          8
+        ],
+        "48": [
+          9,
+          12
+        ],
+        "64": [
+          12,
+          16
+        ],
+        "96": [
+          18,
+          24
+        ]
+      }
+    },
+    "ew-resize": {
+      "label": "水平调整",
+      "gif": "gif/ew-resize.gif",
+      "atlas": "frames/ew-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "ns-resize": {
+      "label": "垂直调整",
+      "gif": "gif/ns-resize.gif",
+      "atlas": "frames/ns-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "nwse-resize": {
+      "label": "左上 · 右下",
+      "gif": "gif/nwse-resize.gif",
+      "atlas": "frames/nwse-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "nesw-resize": {
+      "label": "右上 · 左下",
+      "gif": "gif/nesw-resize.gif",
+      "atlas": "frames/nesw-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "col-resize": {
+      "label": "调整列宽",
+      "gif": "gif/col-resize.gif",
+      "atlas": "frames/col-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "row-resize": {
+      "label": "调整行高",
+      "gif": "gif/row-resize.gif",
+      "atlas": "frames/row-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "w-resize": {
+      "label": "左边缘",
+      "gif": "gif/w-resize.gif",
+      "atlas": "frames/w-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "e-resize": {
+      "label": "右边缘",
+      "gif": "gif/e-resize.gif",
+      "atlas": "frames/e-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "n-resize": {
+      "label": "上边缘",
+      "gif": "gif/n-resize.gif",
+      "atlas": "frames/n-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "s-resize": {
+      "label": "下边缘",
+      "gif": "gif/s-resize.gif",
+      "atlas": "frames/s-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "nw-resize": {
+      "label": "左上角",
+      "gif": "gif/nw-resize.gif",
+      "atlas": "frames/nw-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "se-resize": {
+      "label": "右下角",
+      "gif": "gif/se-resize.gif",
+      "atlas": "frames/se-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "ne-resize": {
+      "label": "右上角",
+      "gif": "gif/ne-resize.gif",
+      "atlas": "frames/ne-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "sw-resize": {
+      "label": "左下角",
+      "gif": "gif/sw-resize.gif",
+      "atlas": "frames/sw-resize.webp",
+      "hotspots": {
+        "32": [
+          7,
+          10
+        ],
+        "48": [
+          11,
+          15
+        ],
+        "64": [
+          14,
+          20
+        ],
+        "96": [
+          22,
+          30
+        ]
+      }
+    },
+    "default": {
+      "label": "常规选择",
+      "gif": "gif/default.gif",
+      "atlas": "frames/default.webp",
+      "hotspots": {
+        "32": [
+          2,
+          2
+        ],
+        "48": [
+          3,
+          4
+        ],
+        "64": [
+          4,
+          5
+        ],
+        "96": [
+          6,
+          7
+        ]
+      }
+    },
+    "tsundere": {
+      "label": "常规选择 · 傲娇",
+      "variantOf": "default",
+      "gif": "gif/tsundere.gif",
+      "atlas": "frames/tsundere.webp",
+      "hotspots": {
+        "32": [
+          2,
+          2
+        ],
+        "48": [
+          3,
+          4
+        ],
+        "64": [
+          4,
+          5
+        ],
+        "96": [
+          6,
+          7
+        ]
+      }
+    },
+    "wait": {
+      "label": "等待",
+      "gif": "gif/wait.gif",
+      "atlas": "frames/wait.webp",
+      "hotspots": {
+        "32": [
+          5,
+          9
+        ],
+        "48": [
+          8,
+          14
+        ],
+        "64": [
+          11,
+          18
+        ],
+        "96": [
+          16,
+          27
+        ]
+      }
+    }
+  }
+}
