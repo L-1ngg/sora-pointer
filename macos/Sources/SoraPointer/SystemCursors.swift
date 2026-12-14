@@ -75,17 +75,32 @@ struct SystemCursors {
         let replacement: Cursor
     }
 
-    func prepare(_ theme: Theme) throws -> [Change] {
+    func prepare(_ items: [Theme.Item], animated: Bool) throws -> [Change] {
         var changes: [Change] = []
-        for item in theme.items {
+        for item in items {
             do {
-                try roundTrip(item.cursor)
-                let group = try item.id.names.map { name in
+                let originals = try item.id.names.map { name in
                     let original = try current(name)
                     try roundTrip(original)
-                    return Change(name: name, original: original, replacement: item.cursor)
+                    return original
                 }
-                changes += group
+                var replacement = item.cursor
+                if animated, let motion = item.motion {
+                    for compact in [false, true] {
+                        let candidate = motion.strip(compact: compact)
+                        do {
+                            try roundTrip(candidate)
+                            replacement = candidate
+                            break
+                        } catch {
+                            print("\(item.label) \(candidate.frames) 帧预检失败，\(error.localizedDescription)")
+                        }
+                    }
+                }
+                if replacement.frames == 1 { try roundTrip(replacement) }
+                for (name, original) in zip(item.id.names, originals) {
+                    changes.append(Change(name: name, original: original, replacement: replacement))
+                }
             } catch {
                 print("\(item.label)仅窗口内可用，\(error.localizedDescription)")
             }
@@ -119,9 +134,9 @@ final class Trial {
 
     deinit { close(lock) }
 
-    func begin(_ theme: Theme) throws -> Set<Role> {
+    func begin(_ items: [Theme.Item], animated: Bool) throws -> [Role: Int] {
         guard !Self.pending else { throw CursorError("请先恢复上一次试用") }
-        let changes = try system.prepare(theme)
+        let changes = try system.prepare(items, animated: animated)
         do {
             for change in changes {
                 let current = try system.current(change.name)
@@ -138,7 +153,11 @@ final class Trial {
             if !recorded.isEmpty { try restore() }
             throw error
         }
-        return Set(Role.allCases.filter { role in changes.contains { role.names.contains($0.name) } })
+        var active: [Role: Int] = [:]
+        for item in items {
+            active[item.id] = changes.first { item.id.names.contains($0.name) }?.replacement.frames
+        }
+        return active
     }
 
     @discardableResult

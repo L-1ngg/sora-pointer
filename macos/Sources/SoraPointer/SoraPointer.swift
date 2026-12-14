@@ -3,10 +3,23 @@ import SwiftUI
 private final class Target: NSView {
     var cursor = NSCursor.arrow
     var report: (CGPoint) -> Void = { _ in }
+    private var hovering = false
     override var isFlipped: Bool { true }
 
-    override func resetCursorRects() {
-        addCursorRect(bounds, cursor: cursor)
+    override func cursorUpdate(with event: NSEvent) {
+        cursor.set()
+    }
+
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+
+    func display(_ next: NSCursor) {
+        guard next !== cursor else { return }
+        cursor = next
+        if hovering, let window, window.isKeyWindow,
+           bounds.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil)) {
+            cursor.set()
+        }
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -19,37 +32,55 @@ private struct HitArea: NSViewRepresentable {
     let cursor: NSCursor
     let report: (CGPoint) -> Void
 
-    func makeNSView(context: Context) -> Target { Target() }
+    func makeNSView(context: Context) -> Target {
+        let view = Target()
+        view.addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeInKeyWindow, .inVisibleRect,
+                                                                  .cursorUpdate, .mouseEnteredAndExited],
+                                            owner: view, userInfo: nil))
+        return view
+    }
 
     func updateNSView(_ view: Target, context: Context) {
         view.report = report
-        guard view.cursor !== cursor else { return }
-        view.cursor = cursor
-        view.window?.invalidateCursorRects(for: view)
+        view.display(cursor)
     }
 }
 
 private struct TargetCard: View {
     let item: Theme.Item
-    let global: Bool
+    let animated: Bool
+    let globalFrames: Int?
+    let time: Double
     let offset: CGPoint?
     let report: (CGPoint) -> Void
 
+    private var preview: NSCursor {
+        guard animated, globalFrames != 1, let motion = item.motion else { return item.preview }
+        return motion.preview(at: time, compact: globalFrames == motion.samples.count)
+    }
+
     private var cursor: NSCursor {
-        guard global else { return item.preview }
+        guard globalFrames != nil else { return preview }
         switch item.id {
         case .default: return .arrow
         case .pointer: return .pointingHand
         case .text: return .iBeam
-        case .wait: return item.preview
+        case .wait: return preview
         }
+    }
+
+    private var mode: String {
+        let scope = globalFrames == nil ? "窗口" : "全局"
+        let frames = globalFrames ?? (item.motion?.previews.count ?? 1)
+        if !animated { return "\(scope) · 静态" }
+        return frames == 1 ? "\(scope) · 回退静态" : "\(scope) · \(frames) 帧"
     }
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(nsImage: item.preview.image).frame(height: 42)
+            Image(nsImage: preview.image).frame(height: 48)
             Text(item.label).font(.headline)
-            Text(global ? "系统试用" : "窗口预览").font(.caption).foregroundStyle(.secondary)
+            Text(mode).font(.caption).foregroundStyle(.secondary)
             ZStack {
                 Circle().stroke(.indigo.opacity(0.2)).frame(width: 48)
                 Circle().stroke(.indigo.opacity(0.6)).frame(width: 24)
@@ -74,8 +105,10 @@ private struct TargetCard: View {
 
 private final class Session: ObservableObject {
     @Published var points = 48
+    @Published var animated = true
+    @Published var tsundere = false
     @Published var offsets: [Role: CGPoint] = [:]
-    @Published var active: Set<Role> = []
+    @Published var active: [Role: Int] = [:]
     @Published var seconds = 0
     @Published var status = Trial.pending ? "检测到上次试用的备份，请先恢复。" : "将指针移入圆环，点击后可查看落点距圆心的横纵偏差。"
     private var trial: Trial?
@@ -99,13 +132,15 @@ private final class Session: ObservableObject {
 
     func start(_ theme: Theme, duration: Int) throws {
         let trial = try Trial()
-        active = try trial.begin(theme)
+        let items = theme.items(tsundere: tsundere)
+        active = try trial.begin(items, animated: animated)
         self.trial = trial
         offsets.removeAll()
         seconds = duration
-        let local = theme.items.filter { !active.contains($0.id) }.map(\.label)
-        status = local.isEmpty ? "已临时替换全部四种指针。" :
-            "已全局试用 \(active.count) 种指针。「\(local.joined(separator: "、"))」仅在窗口内预览，系统保留原样。"
+        let local = items.filter { active[$0.id] == nil }.map(\.label)
+        let counts = items.compactMap { item in active[item.id].map { "\(item.label) \($0) 帧" } }
+        status = "全局试用中，\(counts.joined(separator: "、"))。"
+        if !local.isEmpty { status += "\(local.joined(separator: "、"))仅在窗口预览。" }
         let deadline = Date().addingTimeInterval(Double(duration))
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self else { return }
@@ -122,7 +157,7 @@ private final class Session: ObservableObject {
         seconds = 0
         do {
             status = try (trial ?? Trial()).restore()
-            active = []
+            active = [:]
             offsets.removeAll()
             trial = nil
             if commandLine {
@@ -147,24 +182,40 @@ private struct Preview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text("静态指针试用").font(.title2.bold())
+                Text("指针试用").font(.title2.bold())
+                Spacer()
+                Picker("指针模式", selection: $session.animated) {
+                    Text("静态").tag(false)
+                    Text("动态").tag(true)
+                }.labelsHidden().frame(width: 120)
+                Spacer()
+                Picker("常规表情", selection: $session.tsundere) {
+                    Text("温和").tag(false)
+                    Text("傲娇").tag(true)
+                }.frame(width: 178)
                 Spacer()
                 Picker("显示大小", selection: $session.points) {
                     Text("32 pt").tag(32)
                     Text("48 pt").tag(48)
-                }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 156)
-                .disabled(!session.active.isEmpty)
-                .onChange(of: session.points) { session.offsets.removeAll() }
+                }.labelsHidden().frame(width: 140)
             }
-            HStack(spacing: 12) {
-                ForEach(theme.items) { item in
-                    TargetCard(item: item, global: session.active.contains(item.id), offset: session.offsets[item.id]) {
-                        session.offsets[item.id] = $0
+            .pickerStyle(.segmented)
+            .disabled(!session.active.isEmpty)
+            .onChange(of: session.points) { session.offsets.removeAll() }
+            .onChange(of: session.animated) { session.offsets.removeAll() }
+            .onChange(of: session.tsundere) { session.offsets.removeAll() }
+            let items = theme.items(tsundere: session.tsundere)
+            TimelineView(.animation(minimumInterval: Motion.interval, paused: !session.animated)) { context in
+                HStack(spacing: 12) {
+                    ForEach(items) { item in
+                        TargetCard(item: item, animated: session.animated, globalFrames: session.active[item.id],
+                                   time: context.date.timeIntervalSinceReferenceDate, offset: session.offsets[item.id]) {
+                            session.offsets[item.id] = $0
+                        }
                     }
                 }
             }
-            Text(session.status).foregroundStyle(.secondary).textSelection(.enabled)
+            Text(session.status).foregroundStyle(.secondary).textSelection(.enabled).lineLimit(2, reservesSpace: true)
             HStack {
                 Text("试用期间可切换到其他应用，退出时自动恢复。").font(.callout)
                 Spacer()
@@ -218,17 +269,26 @@ private final class SoraPointer: NSObject, NSApplicationDelegate {
                 for points in [32, 48] {
                     for density in [1, 2] {
                         let theme = try Theme(points: points, scale: density)
-                        let changes = try system.prepare(theme)
-                        print("\(points) pt @\(density)x", theme.items.map { "\($0.id.rawValue) \($0.preview.hotSpot)" },
-                              "可恢复的系统标识", changes.map(\.name))
+                        let items = theme.items(tsundere: false)
+                        let variants = items + theme.items(tsundere: true).filter { $0.id == .default }
+                        for item in variants {
+                            guard let motion = item.motion else { throw CursorError("\(item.label) 动画不可用") }
+                            print("\(points) pt @\(density)x", item.id.rawValue, item.preview.hotSpot, motion.previews.count, "帧")
+                        }
+                        for animated in [false, true] {
+                            let changes = try system.prepare(items, animated: animated)
+                            print(animated ? "动态" : "静态", changes.map { "\($0.name) \($0.replacement.frames) 帧" })
+                        }
                     }
                 }
                 return
             }
             let theme = try Theme(points: 48, scale: scale)
             app.session.observeExits()
-            if arguments.count == 2, arguments[0] == "trial", let duration = Int(arguments[1]), (1...60).contains(duration) {
+            if arguments.first == "trial", arguments.count == 2 || (arguments.count == 3 && arguments[2] == "motion"),
+               let duration = Int(arguments[1]), (1...60).contains(duration) {
                 app.session.commandLine = true
+                app.session.animated = arguments.count == 3
                 try app.session.start(theme, duration: duration)
                 print("\(app.session.status) \(duration) 秒后自动恢复，按 Control-C 提前结束。")
                 fflush(stdout)
@@ -236,7 +296,7 @@ private final class SoraPointer: NSObject, NSApplicationDelegate {
                 app.session.finish()
                 return
             }
-            guard arguments.isEmpty else { throw CursorError("用法：SoraPointer [check | trial 1…60 | restore]") }
+            guard arguments.isEmpty else { throw CursorError("用法：SoraPointer [check | trial 1…60 [motion] | restore]") }
             let application = NSApplication.shared
             application.delegate = app
             application.setActivationPolicy(.regular)
