@@ -2,11 +2,28 @@
 set -eu
 cd "$(dirname "$0")"
 
-version=0.1.0
+version=$(cat ../VERSION)
+tag=${SORA_TAG:-v$version}
+case "$tag" in
+    *[!a-z0-9.-]*) printf '%s\n' '版本标签包含无效字符。' >&2; exit 1 ;;
+esac
+if [ "${tag%%-*}" != "v$version" ] ||
+   ! printf '%s\n' "$tag" | grep -Eq '^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}(-(alpha|beta|rc)\.[1-9][0-9]*)?$'; then
+    printf '标签 %s 应与 VERSION 一致，可选后缀为 -alpha.N、-beta.N、-rc.N，N 从 1 开始。\n' "$tag" >&2
+    exit 1
+fi
+build=${SORA_BUILD_NUMBER:-}
+if [ -z "$build" ]; then
+    if [ -e ../.git ]; then build=$(git rev-list --count HEAD); else build=1; fi
+fi
+case "$build" in
+    0*|*[!0-9]*|'') printf '%s\n' '构建号必须是正整数。' >&2; exit 1 ;;
+esac
 identifier=local.SoraPointer.Trial
 mode=${1-app}
 if [ "$#" -gt 1 ]; then mode=invalid; fi
 case "$mode" in
+    version) printf '%s\n' "${tag#v}"; exit 0 ;;
     app) set -- -c release ;;
     dmg|release)
         if [ "$mode" = release ]; then
@@ -19,7 +36,7 @@ case "$mode" in
         fi
         set -- -c release --scratch-path .build/universal --arch arm64 --arch x86_64 -Xswiftc -DSORA_DISTRIBUTION
         ;;
-    *) printf '%s\n' '用法：sh macos/build-app.sh [app|dmg|release]' >&2; exit 2 ;;
+    *) printf '%s\n' '用法：sh macos/build-app.sh [version|app|dmg|release]' >&2; exit 2 ;;
 esac
 
 PATH="$PATH:$PWD/.build/tools"
@@ -79,7 +96,7 @@ plutil -insert CFBundleDisplayName -string "穹指针" "$plist"
 plutil -insert CFBundlePackageType -string APPL "$plist"
 plutil -insert CFBundleIconFile -string SoraPointer.icns "$plist"
 plutil -insert CFBundleShortVersionString -string "$version" "$plist"
-plutil -insert CFBundleVersion -string 4 "$plist"
+plutil -insert CFBundleVersion -string "$build" "$plist"
 plutil -insert LSUIElement -bool true "$plist"
 plutil -insert LSMinimumSystemVersion -string 14.0 "$plist"
 if [ "$mode" = release ]; then
@@ -101,7 +118,7 @@ if [ "$mode" = app ]; then
     exit 0
 fi
 
-name="SoraPointer-$version-universal"
+name="SoraPointer-${tag#v}-universal"
 if [ "$mode" = dmg ]; then name="$name-local"; fi
 image="$work/$name.dmg"
 ln -s /Applications "$stage/Applications"

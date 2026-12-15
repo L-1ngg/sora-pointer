@@ -1,0 +1,84 @@
+name: macOS 构建
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      artifact-id:
+        value: ${{ jobs.package.outputs.artifact-id }}
+  push:
+    branches: [main]
+    paths:
+      - VERSION
+      - 'macos/**'
+      - 'art/**'
+      - '.github/workflows/macos.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - VERSION
+      - 'macos/**'
+      - 'art/**'
+      - '.github/workflows/macos.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    if: github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
+    runs-on: macos-26
+    timeout-minutes: 15
+    concurrency:
+      group: macos-check-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            macos
+            art/static
+            art/tsundere
+            art/motion/frames
+            art/motion/portraits
+      - name: 编译并检查静态素材与动画解码
+        run: swift run --package-path macos -c release SoraPointer check-assets
+
+  validate:
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: validate
+    runs-on: macos-26
+    timeout-minutes: 30
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: 准备 WebP 无损编码工具
+        run: command -v cwebp || brew install webp
+      - name: 构建并校验双架构测试镜像
+        env:
+          SORA_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          sh macos/build-app.sh dmg
+          version=$(sh macos/build-app.sh version)
+          image="SoraPointer-$version-universal-local.dmg"
+          cd macos/.build
+          shasum -a 256 -c "$image.sha256"
+          mkdir "$RUNNER_TEMP/package"
+          cp "$image" "$image.sha256" "$RUNNER_TEMP/package/"
+      - name: 保存 DMG 和 SHA-256 校验文件
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: SoraPointer-macOS-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/package/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

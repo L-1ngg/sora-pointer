@@ -1,0 +1,48 @@
+name: 指针显示与点击问题
+description: 指针模糊、遮挡、动效异常或点击位置偏移
+title: "[指针] "
+labels: [bug]
+body:
+  - type: input
+    id: state
+    attributes:
+      label: 指针名称和出现场景
+      placeholder: 例如竖排文本（vertical-text），在预览窗口中遮住文字
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: 发现了什么问题
+      multiple: true
+      options: [模糊或锯齿, 遮挡或裁切, 闪烁或卡顿, 点击位置偏移, 状态或方向错误, 其他]
+  - type: input
+    id: environment
+    attributes:
+      label: 版本、系统和屏幕倍率
+      placeholder: 例如 0.1.0，macOS 14.7，内屏 2×，外接屏 1×
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 播放模式
+      options: [静态, 动态, 两者都有]
+  - type: dropdown
+    id: expression
+    attributes:
+      label: 常规选择的表情
+      options: [温和, 傲娇, 两者都有, 其他指针]
+  - type: dropdown
+    id: size
+    attributes:
+      label: 指针大小
+      multiple: true
+      options: [32 pt, 48 pt]
+  - type: dropdown
+    id: scale
+    attributes:
+      label: 穹妹大小
+      multiple: true
+      options: ["100%", "125%", "150%", "175%", "200%"]
+  - type: textarea
+    id: details
+    attributes:
+      label: 复现过程与对比
+      description: 请说明预览和实际应用中的差异。点击偏移时请注明方向和距离，可附已遮盖私人内容的截图或录屏。

@@ -1,0 +1,58 @@
+name: 创建 macOS 发布草稿
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  build:
+    if: github.event.created
+    uses: ./.github/workflows/macos.yml
+
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: 确认本次构建的产物编号
+        env:
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact-id }}
+        run: '[[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]'
+      - name: 下载本次构建的安装包
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: package
+      - name: 核对镜像、标签和已有版本后创建草稿
+        working-directory: package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          image="SoraPointer-${tag#v}-universal-local.dmg"
+          sha256sum "$image" | cmp - "$image.sha256"
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$tag" --jq .sha)
+          if [[ "$commit" != "$GITHUB_SHA" ]]; then
+            echo "标签 $tag 已变动，取消创建草稿。" >&2
+            exit 1
+          fi
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$tag" <<< "$releases"; then
+            echo "$tag 已有草稿或发布记录，保留原有内容。" >&2
+            exit 1
+          fi
+          flags=()
+          if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$tag" "$image" "$image.sha256" --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --generate-notes "${flags[@]}" \
+            --title "穹指针 $tag" \
+            --notes '此 macOS 测试包使用临时签名，未经 Apple 公证。请在安装前核对 SHA-256，升级前先停用旧主题并退出应用。'
