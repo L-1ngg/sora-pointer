@@ -69,7 +69,7 @@ struct SystemCursors {
         guard try current(temporary) == cursor else { throw CursorError("临时指针回读不一致") }
     }
 
-    struct Change: Codable {
+    struct Change: Codable, Equatable {
         let name: String
         let original: Cursor
         let replacement: Cursor
@@ -147,6 +147,21 @@ struct SystemCursors {
 }
 
 final class Trial {
+    enum Issue: Equatable {
+        case reverted
+        case conflict
+        case failed(String)
+    }
+
+    struct Inspection {
+        var issues: [Role: Issue] = [:]
+        var backupValid = true
+
+        var reapplicable: Set<Role> {
+            backupValid ? Set(issues.filter { $0.value == .reverted }.keys) : []
+        }
+    }
+
     private static let folder = URL.applicationSupportDirectory.appending(path: "SoraPointer")
     private static let backup = folder.appending(path: "Trial.plist")
     static var pending: Bool { FileManager.default.fileExists(atPath: backup.path) }
@@ -154,6 +169,7 @@ final class Trial {
     private let lock: Int32
     let system: SystemCursors
     private var recorded: [SystemCursors.Change] = []
+    private var applied: [String: SystemCursors.Change] = [:]
     var needsRestore: Bool { !recorded.isEmpty }
 
     init() throws {
@@ -194,14 +210,58 @@ final class Trial {
             for change in plan.changes where try system.current(change.name) != change.replacement {
                 throw CursorError("\(change.name) 未保持替换结果")
             }
+            applied = Dictionary(uniqueKeysWithValues: plan.changes.map { ($0.name, $0) })
         } catch {
             if !recorded.isEmpty { try restore() }
             throw error
         }
     }
 
+    func check(reapplying requested: Set<Role> = []) -> Inspection {
+        var result = Inspection()
+        if !recorded.isEmpty {
+            let saved = try? PropertyListDecoder().decode([SystemCursors.Change].self,
+                                                         from: Data(contentsOf: Self.backup, options: .mappedIfSafe))
+            result.backupValid = saved == recorded
+        }
+        for role in Role.allCases where role == role.setting {
+            let entries = role.names.compactMap { applied[$0] }
+            guard !entries.isEmpty else { continue }
+            do {
+                _ = role.systemCursor?.image
+                var attempted = Set<String>()
+                while true {
+                    var reverted: SystemCursors.Change?
+                    for entry in entries {
+                        let current = try system.current(entry.name)
+                        if current == entry.replacement { continue }
+                        guard current == entry.original else {
+                            result.issues[role] = .conflict
+                            break
+                        }
+                        if reverted == nil { reverted = entry }
+                    }
+                    guard result.issues[role] == nil, let reverted else { break }
+                    guard result.backupValid, requested.contains(role) else {
+                        result.issues[role] = .reverted
+                        break
+                    }
+                    guard attempted.insert(reverted.name).inserted else {
+                        throw CursorError("\(reverted.name) 未保持替换结果")
+                    }
+                    try system.replace(reverted.name, with: reverted.replacement)
+                }
+            } catch {
+                result.issues[role] = .failed(error.localizedDescription)
+            }
+        }
+        result.issues[.noDrop] = result.issues[.notAllowed]
+        return result
+    }
+
     @discardableResult
     func restore() throws -> String {
+        applied = [:]
         if recorded.isEmpty {
             guard Self.pending else { return "没有待恢复的指针。" }
             let data = try Data(contentsOf: Self.backup)

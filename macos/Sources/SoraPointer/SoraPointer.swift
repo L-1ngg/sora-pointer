@@ -48,12 +48,28 @@ private struct HitArea: NSViewRepresentable {
     }
 }
 
+private extension Trial.Issue {
+    var label: String {
+        switch self {
+        case .reverted: return "已还原"
+        case .conflict: return "外部改动，已保留"
+        case .failed: return "检查或写入失败"
+        }
+    }
+
+    var detail: String {
+        if case .failed(let reason) = self { return reason }
+        return label
+    }
+}
+
 private struct TargetCard: View {
     let item: Theme.Item
     @Binding var included: Bool
     let editable: Bool
     let animated: Bool
     let globalFrames: Int?
+    let issue: Trial.Issue?
     let unavailable: String?
     let time: Double
     let offset: CGPoint?
@@ -87,7 +103,9 @@ private struct TargetCard: View {
             }
             VStack(spacing: 3) {
                 Text(mode).foregroundStyle(.secondary)
-                if let unavailable {
+                if let issue {
+                    Text(issue.label).foregroundStyle(.orange).help(issue.detail)
+                } else if let unavailable {
                     Text("仅窗口预览").foregroundStyle(.secondary).help(unavailable)
                 } else if item.id == .noDrop {
                     Text("跟随「禁止操作」").foregroundStyle(.secondary)
@@ -120,6 +138,10 @@ private struct TargetCard: View {
 }
 
 private final class Session: ObservableObject {
+    static var primaryScale: Int? {
+        NSScreen.screens.first.map { $0.backingScaleFactor == 2 ? 2 : 1 }
+    }
+
     private static var idleStatus: String {
         Trial.pending ? "检测到指针备份。若没有其他实例正在使用主题，请先恢复原指针。" :
             "勾选要替换的状态。将指针移入圆环，点击可查看落点偏差。"
@@ -144,10 +166,12 @@ private final class Session: ObservableObject {
     var showSettings: () -> Void = {}
     @Published var offsets: [Role: CGPoint] = [:]
     @Published var active: [Role: Int] = [:]
+    @Published private(set) var inspection = Trial.Inspection()
     @Published private(set) var unavailable: [Role: String] = [:]
     @Published var seconds = 0
     @Published var status = Session.idleStatus
-    private let scale: Int
+    @Published private var screenScale: Int
+    private var scale: Int
     private let defaults: UserDefaults?
     private var previewOpen = false
     private var previous: Theme?
@@ -157,6 +181,21 @@ private final class Session: ObservableObject {
     var commandLine: Bool { defaults == nil }
     var hasTrial: Bool { trial != nil }
     var enabled: Bool { hasTrial && seconds == 0 && !active.isEmpty }
+    var scaleNotice: String? {
+        hasTrial && scale != screenScale ? "主屏已变为 \(screenScale)×，停用后更新点击位置。" : nil
+    }
+    var issues: [Role: Trial.Issue] { inspection.issues }
+    var checkSummary: String {
+        if issues.isEmpty && inspection.backupValid { return "已核对 \(active.count) 项，均与启用时一致。" }
+        let restored = issues.values.filter { $0 == .reverted }.count
+        let conflicts = issues.values.filter { $0 == .conflict }.count
+        let failed = issues.count - restored - conflicts
+        return [inspection.backupValid ? nil : "原指针备份缺失或已改变，请停用并恢复原指针",
+                restored == 0 ? nil : "\(restored) 项已还原",
+                conflicts == 0 ? nil : "\(conflicts) 项有外部改动，已保留",
+                failed == 0 ? nil : "\(failed) 项未能确认，请重新检查"]
+            .compactMap { $0 }.joined(separator: "。")
+    }
     var canEdit: Bool { !loading && !hasTrial && !Trial.pending }
     var selected: Set<Role> {
         Set(Role.allCases.filter { unavailable[$0] == nil && !excluded.contains($0.setting) })
@@ -164,6 +203,7 @@ private final class Session: ObservableObject {
 
     init(scale: Int, group: CursorGroup, defaults: UserDefaults?) throws {
         self.scale = scale
+        screenScale = scale
         self.defaults = defaults
         animated = defaults?.object(forKey: "animated") as? Bool ?? true
         tsundere = defaults?.bool(forKey: "tsundere") ?? false
@@ -231,33 +271,56 @@ private final class Session: ObservableObject {
         unavailable = blocked
     }
 
+    func desktopChanged() {
+        if let current = Self.primaryScale { screenScale = current }
+        if enabled { check() }
+        refreshScale()
+    }
+
+    private func refreshScale() {
+        guard !loading, !hasTrial, scale != screenScale else { return }
+        if previewOpen {
+            select()
+        } else {
+            scale = screenScale
+            previous = nil
+            offsets.removeAll()
+        }
+    }
+
     func select(points: Int? = nil, percent: Int? = nil, group: CursorGroup? = nil) {
         let points = points ?? theme.points
         let percent = percent ?? theme.percent
         let group = group ?? theme.group
+        let scale = hasTrial ? self.scale : screenScale
+        let settingsChanged = points != theme.points || percent != theme.percent || group != theme.group
         guard !loading, !hasTrial || (enabled && points == theme.points && percent == theme.percent),
-              points != theme.points || percent != theme.percent || group != theme.group else { return }
-        if !hasTrial { status = Session.idleStatus }
-        if let previous, previous.points == points, previous.percent == percent, previous.group == group {
-            display(previous)
+              settingsChanged || scale != self.scale else { return }
+        if !hasTrial && settingsChanged { status = Session.idleStatus }
+        if scale == self.scale, let previous, previous.points == points, previous.percent == percent, previous.group == group {
+            display(previous, scale: scale)
             return
         }
         loading = true
         Task { @MainActor [scale, enabled] in
-            defer { loading = false }
+            defer {
+                loading = false
+                if scale != screenScale { refreshScale() }
+            }
             do {
                 let rendered = try await Task.detached(priority: .userInitiated) {
                     try RenderedTheme(points: points, scale: scale, percent: percent, group: group)
                 }.value
-                display(try Theme(rendered))
+                display(try Theme(rendered), scale: scale)
             } catch {
                 if self.enabled == enabled { status = "保留上次设置。\(error.localizedDescription)" }
             }
         }
     }
 
-    private func display(_ next: Theme) {
-        previous = visible ? theme : nil
+    private func display(_ next: Theme, scale: Int) {
+        previous = visible && self.scale == scale ? theme : nil
+        self.scale = scale
         theme = previewOpen ? next : next.settingsOnly
         defaults?.set(next.points, forKey: "points")
         defaults?.set(next.percent, forKey: "percent")
@@ -281,6 +344,12 @@ private final class Session: ObservableObject {
     }
 
     private func apply(_ plan: SystemCursors.Plan, with trial: Trial) throws {
+        guard let current = Self.primaryScale else { throw CursorError("未检测到主屏，请连接显示器后重试。") }
+        if current != scale {
+            screenScale = current
+            refreshScale()
+            throw CursorError("主屏倍率已改变，请在点击位置更新后重试。")
+        }
         do {
             try trial.begin(plan)
         } catch {
@@ -304,6 +373,7 @@ private final class Session: ObservableObject {
             defer {
                 preparing = nil
                 loading = false
+                refreshScale()
             }
             do {
                 let owner = try Trial()
@@ -330,6 +400,14 @@ private final class Session: ObservableObject {
         }
     }
 
+    func check(reapplying requested: Set<Role> = []) {
+        guard enabled, let trial else { return }
+        let stale = !requested.isEmpty && requested != inspection.reapplicable
+        inspection = trial.check(reapplying: stale ? [] : requested)
+        status = stale ? "已还原的指针有变化，本次未写入。请重新核对。\(checkSummary)" : checkSummary
+        if !requested.isEmpty && !visible && (stale || !inspection.backupValid) { showSettings() }
+    }
+
     func start(duration: Int) throws {
         guard !loading, !hasTrial else { throw CursorError("请等待当前操作完成") }
         let trial = try Trial()
@@ -341,10 +419,11 @@ private final class Session: ObservableObject {
         let counts = items.compactMap { item in active[item.id].map { "\(item.label) \($0) 帧" } }
         status = "正在试用「\(theme.group.rawValue)」，\(counts.joined(separator: "、"))。"
         if !local.isEmpty { status += "\(local.joined(separator: "、"))仅在窗口预览。" }
-        let deadline = Date().addingTimeInterval(Double(duration))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(duration))
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self else { return }
-            self.seconds = max(0, Int(ceil(deadline.timeIntervalSinceNow)))
+            let remaining = ContinuousClock.now.duration(to: deadline).components
+            self.seconds = max(0, Int(remaining.seconds) + (remaining.attoseconds > 0 ? 1 : 0))
             if self.seconds == 0 { self.finish() }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -355,6 +434,7 @@ private final class Session: ObservableObject {
         timer?.invalidate()
         timer = nil
         seconds = 0
+        inspection = Trial.Inspection()
         if !previewOpen { theme = theme.settingsOnly }
         do {
             status = try (trial ?? Trial()).restore()
@@ -366,6 +446,7 @@ private final class Session: ObservableObject {
                 exit(0)
             }
             checkAvailability()
+            refreshScale()
         } catch {
             active = [:]
             status = "备份已保留。\(error.localizedDescription)"
@@ -383,6 +464,8 @@ private struct Preview: View {
     private var title: String {
         if session.preparing != nil { return "正在准备主题" }
         if session.seconds > 0 { return "正在试用本组" }
+        if !session.inspection.backupValid { return "主题已启用 · 备份异常" }
+        if !session.issues.isEmpty { return "主题已启用 · \(session.issues.count) 项异常" }
         if session.enabled { return "主题已启用" }
         if session.hasTrial || Trial.pending { return "待恢复原指针" }
         return "主题未启用 · 已选 \(session.selected.count) 项"
@@ -475,22 +558,31 @@ private struct Preview: View {
                 .labelStyle(.iconOnly)
                 .disabled(session.loading || (session.hasTrial && !session.enabled))
                 Spacer()
-                Menu("批量选择") {
-                    Button("选中所有分组") { session.selectAll(true) }
-                    Button("清空所有分组") { session.selectAll(false) }
-                }.fixedSize().disabled(!editable)
-                Button("本组全局试用 30 秒") {
-                    do { try session.start(duration: 30) } catch {
-                        session.status = error.localizedDescription
+                if session.enabled {
+                    let targets = session.inspection.reapplicable
+                    Button("检查指针状态") { session.check() }
+                    if !targets.isEmpty {
+                        Button("重新应用已还原的 \(targets.count) 项") { session.check(reapplying: targets) }
                     }
-                }.disabled(!editable || count == 0)
+                } else {
+                    Menu("批量选择") {
+                        Button("选中所有分组") { session.selectAll(true) }
+                        Button("清空所有分组") { session.selectAll(false) }
+                    }.fixedSize().disabled(!editable)
+                    Button("本组全局试用 30 秒") {
+                        do { try session.start(duration: 30) } catch {
+                            session.status = error.localizedDescription
+                        }
+                    }.disabled(!editable || count == 0)
+                }
             }
             TimelineView(.animation(minimumInterval: Motion.interval, paused: !session.animated || !session.visible)) { context in
                 HStack(spacing: 12) {
                     ForEach(items) { item in
                         TargetCard(item: item, included: Binding(get: { !session.excluded.contains(item.id.setting) },
                                    set: { session.include(item.id, $0) }), editable: editable,
-                                   animated: session.animated, globalFrames: session.active[item.id],
+                                   animated: session.animated, globalFrames: session.issues[item.id] == nil ? session.active[item.id] : nil,
+                                   issue: session.issues[item.id],
                                    unavailable: session.unavailable[item.id], time: context.date.timeIntervalSinceReferenceDate,
                                    offset: session.offsets[item.id]) {
                             session.offsets[item.id] = $0
@@ -502,7 +594,9 @@ private struct Preview: View {
                 Text(session.hasTrial ? "按 Esc 可恢复原指针，恢复后可更改外观和选择。" :
                         "本组已选 \(count) / \(items.count) 项。启用主题会应用所有分组的选择。")
                 Spacer()
-                if common || session.theme.group == .editing {
+                if let notice = session.scaleNotice {
+                    Text(notice)
+                } else if common || session.theme.group == .editing {
                     Text("文本指针的穹妹最多放大到 125%")
                 }
             }.foregroundStyle(.secondary).font(.callout)
@@ -529,6 +623,7 @@ private final class SoraPointer: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var window: NSWindow?
     private var statusItem: NSStatusItem?
     private var statusObservation: AnyCancellable?
+    private var desktopObservation: AnyCancellable?
 
     init(scale: Int, group: CursorGroup, defaults: UserDefaults?) throws {
         session = try Session(scale: scale, group: group, defaults: defaults)
@@ -542,12 +637,27 @@ private final class SoraPointer: NSObject, NSApplicationDelegate, NSMenuDelegate
         menu.autoenablesItems = false
         menu.delegate = self
         item.menu = menu
-        statusObservation = session.$active.sink { [weak item] active in
-            let title = active.isEmpty ? "穹指针" : "穹指针 · 已启用 \(active.count) 项"
-            item?.button?.image = NSImage(systemSymbolName: active.isEmpty ? "cursorarrow" : "cursorarrow.rays",
-                                          accessibilityDescription: title)
+        statusObservation = session.$active.combineLatest(session.$inspection).sink { [weak item] active, inspection in
+            let title: String
+            let symbol: String
+            if !inspection.backupValid || !inspection.issues.isEmpty {
+                title = inspection.backupValid ? "穹指针 · \(inspection.issues.count) 项异常" : "穹指针 · 备份异常"
+                symbol = "exclamationmark.triangle"
+            } else {
+                title = active.isEmpty ? "穹指针" : "穹指针 · 已启用 \(active.count) 项"
+                symbol = active.isEmpty ? "cursorarrow" : "cursorarrow.rays"
+            }
+            item?.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
             item?.button?.toolTip = title
         }
+
+        let workspace = NSWorkspace.shared.notificationCenter
+        desktopObservation = workspace.publisher(for: NSWorkspace.didWakeNotification)
+            .merge(with: workspace.publisher(for: NSWorkspace.screensDidWakeNotification),
+                   workspace.publisher(for: NSWorkspace.sessionDidBecomeActiveNotification),
+                   NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification))
+            .debounce(for: .milliseconds(750), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in self?.session.desktopChanged() }
 
         session.showSettings = { [weak self] in self?.showSettings() }
         if UserDefaults.standard.bool(forKey: "applyOnLaunch"), session.canEdit, !session.selected.isEmpty {
@@ -573,6 +683,22 @@ private final class SoraPointer: NSObject, NSApplicationDelegate, NSMenuDelegate
         let toggle = menu.addItem(withTitle: title, action: restoring ? #selector(stop) : #selector(enable), keyEquivalent: "")
         toggle.target = self
         toggle.isEnabled = restoring || (!session.loading && !session.selected.isEmpty)
+        if session.enabled {
+            if !session.inspection.backupValid || !session.issues.isEmpty {
+                menu.addItem(withTitle: session.checkSummary, action: nil, keyEquivalent: "").isEnabled = false
+            }
+            menu.addItem(withTitle: "检查指针状态", action: #selector(check), keyEquivalent: "").target = self
+            let targets = session.inspection.reapplicable
+            if !targets.isEmpty {
+                let retry = menu.addItem(withTitle: "重新应用已还原的 \(targets.count) 项",
+                                         action: #selector(reapply(_:)), keyEquivalent: "")
+                retry.target = self
+                retry.representedObject = targets
+            }
+        }
+        if let notice = session.scaleNotice {
+            menu.addItem(withTitle: notice, action: nil, keyEquivalent: "").isEnabled = false
+        }
         menu.addItem(withTitle: "设置与预览…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "退出穹指针", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
@@ -580,6 +706,15 @@ private final class SoraPointer: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     @objc private func enable() {
         session.enable()
+    }
+
+    @objc private func check() {
+        session.check()
+    }
+
+    @objc private func reapply(_ sender: NSMenuItem) {
+        guard let targets = sender.representedObject as? Set<Role> else { return }
+        session.check(reapplying: targets)
     }
 
     @objc private func stop() {
@@ -666,7 +801,7 @@ private final class SoraPointer: NSObject, NSApplicationDelegate, NSMenuDelegate
                 print(try Trial().restore())
                 return
             }
-            let scale = NSScreen.main?.backingScaleFactor == 2 ? 2 : 1
+            let scale = Session.primaryScale ?? 1
             if arguments.first == "check" {
                 guard arguments.count <= 2, let percent = Int(arguments.count == 2 ? arguments[1] : String(Theme.defaultPercent)),
                       Theme.percentages.contains(percent) else {
