@@ -221,8 +221,9 @@ final class Trial {
             _ = role.systemCursor?.image
             let related = role.names.compactMap { name in recorded.first { $0.name == name } }
             do {
-                let changed = try related.contains { entry in
-                    let current = try system.current(entry.name)
+                let changed = try role.names.contains { name in
+                    let entry = related.first { $0.name == name } ?? change
+                    let current = try system.current(name)
                     return current != entry.original && current != entry.replacement
                 }
                 if changed {

@@ -1,4 +1,6 @@
 import AppKit
+import Compression
+import CryptoKit
 import ImageIO
 
 struct CursorError: LocalizedError {
@@ -167,6 +169,51 @@ struct Bitmap: Codable, Equatable {
         }
     }
 
+    static func transformFrames(_ pixels: inout Data, cellWidth: Int, cellHeight: Int, encoding: Bool) throws {
+        let cellBytes = cellWidth * 4, rowBytes = cellBytes * Motion.columns
+        guard pixels.count == cellBytes * cellHeight * Motion.frameCount else {
+            throw CursorError("动画图集尺寸不符")
+        }
+        pixels.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) in
+            let bytes = buffer.bindMemory(to: UInt8.self).baseAddress!
+            for step in 1..<Motion.frameCount {
+                let frame = encoding ? Motion.frameCount - step : step
+                let offset = frame / Motion.columns * cellHeight * rowBytes + frame % Motion.columns * cellBytes
+                let previous = (frame - 1) / Motion.columns * cellHeight * rowBytes + (frame - 1) % Motion.columns * cellBytes
+                for row in 0..<cellHeight {
+                    let target = bytes + (offset + row * rowBytes)
+                    let source = bytes + (previous + row * rowBytes)
+                    for byte in 0..<cellBytes {
+                        target[byte] = encoding ? target[byte] &- source[byte] : target[byte] &+ source[byte]
+                    }
+                }
+            }
+        }
+    }
+
+    init(delta url: URL, cellWidth: Int, cellHeight: Int) throws {
+        width = cellWidth * Motion.columns
+        height = cellHeight * (Motion.frameCount / Motion.columns)
+        let file = try Data(contentsOf: url, options: .mappedIfSafe)
+        let digestSize = SHA256.Digest.byteCount
+        let compressed = file.dropFirst(digestSize)
+        guard !compressed.isEmpty, file.prefix(digestSize).elementsEqual(SHA256.hash(data: compressed)) else {
+            throw CursorError("动画图集校验失败：\(url.lastPathComponent)")
+        }
+        let expected = width * height * 4
+        var decoded = Data(count: expected + 1)
+        let count = decoded.withUnsafeMutableBytes { destination in
+            compressed.withUnsafeBytes { source in
+                compression_decode_buffer(destination.bindMemory(to: UInt8.self).baseAddress!, destination.count,
+                                          source.bindMemory(to: UInt8.self).baseAddress!, source.count, nil, COMPRESSION_LZMA)
+            }
+        }
+        guard count == expected else { throw CursorError("动画图集解压失败：\(url.lastPathComponent)") }
+        decoded.removeLast()
+        try Self.transformFrames(&decoded, cellWidth: cellWidth, cellHeight: cellHeight, encoding: false)
+        pixels = decoded
+    }
+
     init(stacking frames: [Bitmap]) {
         width = frames[0].width
         height = frames[0].height * frames.count
@@ -221,6 +268,7 @@ struct Motion: Sendable {
         let states: [String: State]
     }
 
+    static let columns = 12, frameCount = 120
     private static let fps = 20
     static let interval = 1.0 / Double(fps)
     let samples: [Int]
@@ -229,14 +277,18 @@ struct Motion: Sendable {
 
     static func render(root: URL, manifest: Manifest, name: String, hotspots: [String: [Int]], base: Cursor,
                        layout: PortraitLayout?) throws -> [Cursor] {
-        guard manifest.loop, manifest.fps == fps, manifest.frames == 120, manifest.columns == 12,
+        guard manifest.loop, manifest.fps == fps, manifest.frames == frameCount, manifest.columns == columns,
               manifest.cell == [240, 96], manifest.sizes == [32, 48, 64, 96], manifest.offsets == [0, 32, 80, 144],
               let state = manifest.states[name], state.hotspots == hotspots,
               name != "tsundere" || state.variantOf == "default" else {
             throw CursorError("\(name) 动画清单或点击坐标无效")
         }
         func atlas(_ path: String, width: Int, height: Int) throws -> CGImage {
-            guard let source = CGImageSourceCreateWithURL(root.appending(path: path) as CFURL, nil),
+            let url = root.appending(path: path)
+            if url.pathExtension == "delta" {
+                return try Bitmap(delta: url, cellWidth: width, cellHeight: height).image(interpolate: true)
+            }
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
                   let sheet = CGImageSourceCreateImageAtIndex(source, 0, nil),
                   sheet.width == manifest.columns * width,
                   sheet.height == manifest.frames / manifest.columns * height else {
@@ -329,8 +381,16 @@ struct Theme {
         }
     }
 
-    let regular: [Item]
-    let alternate: Item?
+    private(set) var regular: [Item] = []
+    private(set) var alternate: Item?
+
+    init(group: CursorGroup, points: Int, percent: Int) {
+        self.group = group
+        self.points = points
+        self.percent = percent
+    }
+
+    var settingsOnly: Theme { Theme(group: group, points: points, percent: percent) }
 
     func items(tsundere: Bool) -> [Item] {
         guard tsundere, let alternate else { return regular }
@@ -338,9 +398,7 @@ struct Theme {
     }
 
     init(_ rendered: RenderedTheme) throws {
-        group = rendered.group
-        points = rendered.points
-        percent = rendered.percent
+        self.init(group: rendered.group, points: rendered.points, percent: rendered.percent)
         regular = try rendered.regular.map(Item.init)
         alternate = try rendered.alternate.map(Item.init)
     }
@@ -381,11 +439,16 @@ struct RenderedTheme: Sendable {
         self.points = points
         self.percent = percent
         let root: URL
-        if Bundle.main.bundleURL.pathExtension == "app", let resources = Bundle.main.resourceURL {
+        if Bundle.main.bundleURL.pathExtension == "app" {
+            guard let resources = Bundle.main.resourceURL else { throw CursorError("找不到应用内的指针素材") }
             root = resources
         } else {
+            #if SORA_DISTRIBUTION
+            throw CursorError("请保留完整的 SoraPointer.app，不能单独移动可执行文件")
+            #else
             root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
                 .appendingPathComponent("../../../art").standardizedFileURL
+            #endif
         }
         let data = try Data(contentsOf: root.appending(path: "static/cursors.json"))
         let manifest = try JSONDecoder().decode(Manifest.self, from: data)

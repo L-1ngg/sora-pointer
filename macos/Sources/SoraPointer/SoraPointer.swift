@@ -149,6 +149,7 @@ private final class Session: ObservableObject {
     @Published var status = Session.idleStatus
     private let scale: Int
     private let defaults: UserDefaults?
+    private var previewOpen = false
     private var previous: Theme?
     private var trial: Trial?
     private var timer: Timer?
@@ -170,10 +171,22 @@ private final class Session: ObservableObject {
         let points = defaults?.integer(forKey: "points") == 32 ? 32 : 48
         let percent = defaults?.integer(forKey: "percent") ?? 0
         let savedGroup = defaults?.string(forKey: "group").flatMap(CursorGroup.init(rawValue:))
-        theme = try Theme(RenderedTheme(points: points, scale: scale,
-                                        percent: Theme.percentages.contains(percent) ? percent : Theme.defaultPercent,
-                                        group: savedGroup ?? group))
-        if !commandLine { checkAvailability() }
+        theme = Theme(group: savedGroup ?? group, points: points,
+                      percent: Theme.percentages.contains(percent) ? percent : Theme.defaultPercent)
+        if commandLine { try preparePreview() } else { checkAvailability() }
+    }
+
+    func preparePreview() throws {
+        if theme.regular.isEmpty {
+            theme = try Theme(RenderedTheme(points: theme.points, scale: scale, percent: theme.percent, group: theme.group))
+        }
+        previewOpen = true
+    }
+
+    func closePreview() {
+        previewOpen = false
+        visible = false
+        if seconds == 0 { theme = theme.settingsOnly }
     }
 
     func include(_ role: Role, _ included: Bool) {
@@ -244,8 +257,8 @@ private final class Session: ObservableObject {
     }
 
     private func display(_ next: Theme) {
-        previous = theme
-        theme = next
+        previous = visible ? theme : nil
+        theme = previewOpen ? next : next.settingsOnly
         defaults?.set(next.points, forKey: "points")
         defaults?.set(next.percent, forKey: "percent")
         defaults?.set(next.group.rawValue, forKey: "group")
@@ -342,6 +355,7 @@ private final class Session: ObservableObject {
         timer?.invalidate()
         timer = nil
         seconds = 0
+        if !previewOpen { theme = theme.settingsOnly }
         do {
             status = try (trial ?? Trial()).restore()
             active = [:]
@@ -535,14 +549,6 @@ private final class SoraPointer: NSObject, NSApplicationDelegate, NSMenuDelegate
             item?.button?.toolTip = title
         }
 
-        let controller = NSHostingController(rootView: Preview(session: session))
-        let window = NSWindow(contentViewController: controller)
-        self.window = window
-        window.delegate = self
-        window.title = "穹指针 · 设置与预览"
-        window.styleMask = [.titled, .closable, .miniaturizable]
-        window.isReleasedWhenClosed = false
-        window.center()
         session.showSettings = { [weak self] in self?.showSettings() }
         if UserDefaults.standard.bool(forKey: "applyOnLaunch"), session.canEdit, !session.selected.isEmpty {
             session.enable()
@@ -582,8 +588,31 @@ private final class SoraPointer: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     @objc private func showSettings() {
+        if window == nil {
+            do {
+                try session.preparePreview()
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = "无法打开指针预览"
+                alert.informativeText = "\(error.localizedDescription)\n请从安装包重新复制完整的 SoraPointer.app。"
+                alert.runModal()
+                return
+            }
+            let window = NSWindow(contentViewController: NSHostingController(rootView: Preview(session: session)))
+            self.window = window
+            window.delegate = self
+            window.title = "穹指针 · 设置与预览"
+            window.styleMask = [.titled, .closable, .miniaturizable]
+            window.isReleasedWhenClosed = false
+            window.center()
+        }
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        window = nil
+        session.closePreview()
     }
 
     func windowDidChangeOcclusionState(_ notification: Notification) {
@@ -616,6 +645,22 @@ private final class SoraPointer: NSObject, NSApplicationDelegate, NSMenuDelegate
     static func main() {
         do {
             let arguments = Array(CommandLine.arguments.dropFirst())
+            if arguments == ["check-assets"] {
+                for group in CursorGroup.allCases {
+                    for points in [32, 48] {
+                        for percent in [100, Theme.defaultPercent] {
+                            try autoreleasepool {
+                                let rendered = try RenderedTheme(points: points, scale: 2, percent: percent, group: group)
+                                for asset in rendered.regular + [rendered.alternate].compactMap({ $0 }) where asset.motion == nil {
+                                    throw CursorError("\(asset.name) 的 \(points) pt、\(percent)% 动画素材不可用")
+                                }
+                            }
+                        }
+                    }
+                }
+                print("包内静态图、分层素材和动画图集检查通过。")
+                return
+            }
             let application = NSApplication.shared
             if arguments == ["restore"] {
                 print(try Trial().restore())
@@ -663,7 +708,7 @@ private final class SoraPointer: NSObject, NSApplicationDelegate, NSMenuDelegate
                 guard arguments.first == "trial", arguments.count >= 2, let seconds = Int(arguments[1]),
                       (1...60).contains(seconds), options.count <= 1,
                       let number = Int(options.first ?? "1"), (1...groups.count).contains(number) else {
-                    throw CursorError("用法：SoraPointer [check [比例] | trial 1…60 [motion] [组号 1…\(groups.count)] | restore]")
+                    throw CursorError("用法：SoraPointer [check-assets | check [比例] | trial 1…60 [motion] [组号 1…\(groups.count)] | restore]")
                 }
                 duration = seconds
                 group = groups[number - 1]
