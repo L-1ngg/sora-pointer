@@ -79,34 +79,40 @@ struct SystemCursors {
         var changes: [Change] = []
         var frames: [Role: Int] = [:]
         var unavailable: [Role: String] = [:]
+
+        mutating func append(_ group: Plan) {
+            changes.append(contentsOf: group.changes)
+            frames.merge(group.frames) { _, next in next }
+            unavailable.merge(group.unavailable) { _, next in next }
+        }
     }
 
-    func prepare(_ items: [Theme.Item], animated: Bool) -> Plan {
+    func original(for role: Role) throws -> Cursor {
+        let names = role.names
+        guard !names.isEmpty else { throw CursorError("没有确认独立的 macOS 系统指针") }
+        _ = role.systemCursor?.image
+        let originals = try names.map(current)
+        guard let original = originals.first, originals.allSatisfy({ $0 == original }) else {
+            throw CursorError("同一状态的系统指针不同，无法保证同步恢复")
+        }
+        do {
+            try roundTrip(original)
+        } catch {
+            throw CursorError("无法原样恢复 \(original.frames) 帧的系统指针。\(error.localizedDescription)")
+        }
+        return original
+    }
+
+    func prepare(_ items: [RenderedTheme.Asset], animated: Bool) -> Plan {
         var plan = Plan()
         for item in items {
-            let names = item.id.names
-            guard !names.isEmpty else {
-                plan.unavailable[item.id] = "没有确认独立的 macOS 系统指针"
-                continue
-            }
             if item.id == .noDrop && items.contains(where: { $0.id == .notAllowed }) { continue }
             do {
-                if let cursor = item.systemCursor {
-                    _ = cursor.image
-                }
-                let originals = try names.map(current)
-                guard let original = originals.first, originals.allSatisfy({ $0 == original }) else {
-                    throw CursorError("同一状态的系统指针不同，无法保证同步恢复")
-                }
-                do {
-                    try roundTrip(original)
-                } catch {
-                    throw CursorError("无法原样恢复 \(original.frames) 帧的系统指针。\(error.localizedDescription)")
-                }
+                let original = try original(for: item.id)
                 var replacement = item.cursor
                 if animated, let motion = item.motion {
                     for compact in [false, true] {
-                        let count = compact ? motion.samples.count : motion.previews.count
+                        let count = compact ? motion.samples.count : motion.frames.count
                         if item.cursor.images.contains(where: { $0.height * count > Bitmap.maxDimension }) { continue }
                         let candidate = motion.strip(compact: compact)
                         do {
@@ -119,7 +125,7 @@ struct SystemCursors {
                     }
                 }
                 if replacement.frames == 1 { try roundTrip(replacement) }
-                for name in names {
+                for name in item.id.names {
                     plan.changes.append(Change(name: name, original: original, replacement: replacement))
                 }
                 plan.frames[item.id] = replacement.frames
@@ -146,7 +152,7 @@ final class Trial {
     static var pending: Bool { FileManager.default.fileExists(atPath: backup.path) }
 
     private let lock: Int32
-    private let system: SystemCursors
+    let system: SystemCursors
     private var recorded: [SystemCursors.Change] = []
     var needsRestore: Bool { !recorded.isEmpty }
 
@@ -154,20 +160,22 @@ final class Trial {
         system = try SystemCursors()
         try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
         let descriptor = open(Self.folder.path, O_RDONLY | O_DIRECTORY | O_EXLOCK | O_NONBLOCK)
-        guard descriptor >= 0 else { throw CursorError("无法锁定备份目录，请确认没有其他试用进程") }
+        guard descriptor >= 0 else { throw CursorError("无法锁定备份目录。若另一实例正在运行，请先在该实例停用主题或结束试用。") }
         lock = descriptor
     }
 
     deinit { close(lock) }
 
-    func begin(_ items: [Theme.Item], animated: Bool) throws -> SystemCursors.Plan {
-        guard !Self.pending else { throw CursorError("请先恢复上一次试用") }
-        let plan = system.prepare(items, animated: animated)
-        guard !plan.changes.isEmpty else { throw CursorError("本组没有能够原样恢复的系统指针") }
+    func begin(_ plan: SystemCursors.Plan) throws {
+        guard !Self.pending else { throw CursorError("请先恢复原指针") }
+        guard !plan.changes.isEmpty else { throw CursorError("所选状态中没有可安全替换的系统指针") }
+        guard Set(plan.changes.map(\.name)).count == plan.changes.count else {
+            throw CursorError("多个状态重复指定了同一个系统指针")
+        }
         do {
             for change in plan.changes {
                 guard try system.current(change.name) == change.original else {
-                    throw CursorError("试用前 \(change.name) 已被其他程序更改")
+                    throw CursorError("替换前 \(change.name) 已被其他程序更改")
                 }
             }
             let pending = plan.changes.filter { $0.original != $0.replacement }
@@ -179,7 +187,7 @@ final class Trial {
                 let current = try system.current(change.name)
                 if current == change.replacement { continue }
                 guard current == change.original else {
-                    throw CursorError("试用前 \(change.name) 已被其他程序更改")
+                    throw CursorError("替换前 \(change.name) 已被其他程序更改")
                 }
                 try system.replace(change.name, with: change.replacement)
             }
@@ -190,13 +198,12 @@ final class Trial {
             if !recorded.isEmpty { try restore() }
             throw error
         }
-        return plan
     }
 
     @discardableResult
     func restore() throws -> String {
         if recorded.isEmpty {
-            guard Self.pending else { return "没有待恢复的试用指针。" }
+            guard Self.pending else { return "没有待恢复的指针。" }
             let data = try Data(contentsOf: Self.backup)
             recorded = try PropertyListDecoder().decode([SystemCursors.Change].self, from: data)
         }
@@ -211,6 +218,7 @@ final class Trial {
                 continue
             }
             guard handled.insert(role).inserted else { continue }
+            _ = role.systemCursor?.image
             let related = role.names.compactMap { name in recorded.first { $0.name == name } }
             do {
                 let changed = try related.contains { entry in
@@ -248,7 +256,7 @@ final class Trial {
         }
         if Self.pending { try FileManager.default.removeItem(at: Self.backup) }
         recorded = []
-        return conflicts.isEmpty ? "已恢复试用前的指针并核对图片和点击位置。" :
-            "已恢复试用指针。保留了其他程序更改的 \(conflicts.count) 项，原始备份已另存。"
+        return conflicts.isEmpty ? "已恢复原指针并核对图片和点击位置。" :
+            "其余指针已恢复。\(conflicts.count) 个标识因外部改动保留现状，备份另存于 \(Self.folder.path)。"
     }
 }

@@ -15,7 +15,7 @@ private final class CoreCursor: NSCursor {
     @objc dynamic func _coreCursorType() -> Int { number }
 }
 
-enum Role: String, CaseIterable, Identifiable {
+enum Role: String, CaseIterable, Identifiable, Codable, Sendable {
     case `default`, pointer, text, wait
     case verticalText = "vertical-text", handwriting, crosshair, cell
     case grab, grabbing, move, allScroll = "all-scroll"
@@ -28,6 +28,7 @@ enum Role: String, CaseIterable, Identifiable {
     case northWest = "nw-resize", southEast = "se-resize", northEast = "ne-resize", southWest = "sw-resize"
 
     var id: String { rawValue }
+    var setting: Role { self == .noDrop ? .notAllowed : self }
 
     private var systemNumber: Int? {
         switch self {
@@ -205,7 +206,7 @@ struct Cursor: Codable, Equatable {
     }
 }
 
-struct Motion {
+struct Motion: Sendable {
     struct Manifest: Decodable {
         struct State: Decodable {
             let atlas: String
@@ -222,10 +223,9 @@ struct Motion {
 
     private static let fps = 20
     static let interval = 1.0 / Double(fps)
-    let previews: [NSCursor]
     let samples: [Int]
     let sampleInterval: Double
-    private let frames: [Cursor]
+    let frames: [Cursor]
 
     static func render(root: URL, manifest: Manifest, name: String, hotspots: [String: [Int]], base: Cursor,
                        layout: PortraitLayout?) throws -> [Cursor] {
@@ -277,9 +277,8 @@ struct Motion {
         }
     }
 
-    init(name: String, frames: [Cursor]) throws {
+    init(name: String, frames: [Cursor]) {
         self.frames = frames
-        previews = try frames.map { try $0.preview() }
         let range: Range<Int>
         switch name {
         case "default", "pointer": range = 0..<60
@@ -301,9 +300,9 @@ struct Motion {
                       duration: compact ? sampleInterval : Double(Float(Self.interval)), images: images)
     }
 
-    func preview(at time: Double, compact: Bool) -> NSCursor {
-        if compact { return previews[samples[Int(time / sampleInterval) % samples.count]] }
-        return previews[Int(time / Self.interval) % previews.count]
+    func index(at time: Double, compact: Bool) -> Int {
+        if compact { return samples[Int(time / sampleInterval) % samples.count] }
+        return Int(time / Self.interval) % frames.count
     }
 }
 
@@ -315,22 +314,18 @@ struct Theme {
     let percent: Int
 
     struct Item: Identifiable {
-        let id: Role
-        let name: String
-        let label: String
-        let cursor: Cursor
+        let asset: RenderedTheme.Asset
+        var id: Role { asset.id }
+        var label: String { asset.label }
         let preview: NSCursor
         let systemCursor: NSCursor?
-        let motion: Motion?
+        let previews: [NSCursor]
 
         init(_ asset: RenderedTheme.Asset) throws {
-            id = asset.id
-            name = asset.name
-            label = asset.label
-            cursor = asset.cursor
+            self.asset = asset
             preview = try asset.cursor.preview()
-            systemCursor = id.systemCursor
-            motion = asset.frames.flatMap { try? Motion(name: asset.name, frames: $0) }
+            systemCursor = asset.id.systemCursor
+            previews = (try? asset.motion?.frames.map { try $0.preview() }) ?? []
         }
     }
 
@@ -357,7 +352,7 @@ struct RenderedTheme: Sendable {
         let name: String
         let label: String
         let cursor: Cursor
-        let frames: [Cursor]?
+        let motion: Motion?
     }
 
     let group: CursorGroup
@@ -380,7 +375,8 @@ struct RenderedTheme: Sendable {
         let states: [String: State]
     }
 
-    init(points: Int, scale: Int, percent: Int = Theme.defaultPercent, group: CursorGroup = .common) throws {
+    init(points: Int, scale: Int, percent: Int = Theme.defaultPercent, group: CursorGroup = .common,
+         animated: Bool = true, tsundere: Bool? = nil, excluding: Set<Role> = []) throws {
         self.group = group
         self.points = points
         self.percent = percent
@@ -398,7 +394,7 @@ struct RenderedTheme: Sendable {
             throw CursorError("不支持的指针尺寸或坐标原点")
         }
         let motionRoot = root.appending(path: "motion")
-        let motionManifest = try? JSONDecoder().decode(Motion.Manifest.self, from: Data(contentsOf: motionRoot.appending(path: "motion.json")))
+        let motionManifest = animated ? try? JSONDecoder().decode(Motion.Manifest.self, from: Data(contentsOf: motionRoot.appending(path: "motion.json"))) : nil
         func load(_ role: Role, tsundere: Bool = false) throws -> Asset {
             guard let state = manifest.states[role.rawValue] else {
                 throw CursorError("缺少状态 \(role.rawValue)")
@@ -442,9 +438,12 @@ struct RenderedTheme: Sendable {
                 try? Motion.render(root: motionRoot, manifest: $0, name: name, hotspots: state.png.mapValues(\.hotspot),
                                    base: cursor, layout: layout)
             }
-            return Asset(id: role, name: name, label: state.label, cursor: cursor, frames: frames)
+            return Asset(id: role, name: name, label: state.label, cursor: cursor,
+                         motion: frames.map { Motion(name: name, frames: $0) })
         }
-        regular = try group.roles.map { try load($0) }
-        alternate = group == .common ? try load(.default, tsundere: true) : nil
+        regular = try group.roles.filter { !excluding.contains($0.setting) }.map {
+            try load($0, tsundere: $0 == .default && tsundere == true)
+        }
+        alternate = group == .common && tsundere == nil ? try load(.default, tsundere: true) : nil
     }
 }
