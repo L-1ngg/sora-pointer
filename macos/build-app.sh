@@ -57,6 +57,8 @@ assets="$contents/Resources"
 mkdir -p "$contents/MacOS" "$assets/motion/frames" "$assets/motion/portraits" \
     "$assets/static/layers/portraits" "$assets/static/layers/symbols" "$assets/tsundere/layers/portraits"
 install -m 755 "$binary" "$contents/MacOS/SoraPointer"
+cp ../LICENSE "$assets/LICENSE"
+cp ../art/LICENSE.md "$assets/ART-LICENSE.md"
 if [ "$mode" != app ]; then
     case "$(lipo -archs "$contents/MacOS/SoraPointer")" in
         "arm64 x86_64"|"x86_64 arm64") ;;

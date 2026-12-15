@@ -28,8 +28,6 @@
   <sub>点击指针查看动画 · <a href="art/static/overview.png">全部 38 种指针</a> · <a href="art/motion/gif/">动画画廊</a> · <a href="art/portraits.png">角色原画</a></sub>
 </p>
 
-穹指针常驻 macOS 菜单栏。你可以只替换箭头、链接和文本指针，也可以按场景搭配整套主题。想看清穹妹的表情时，单独放大角色就好，指针符号的大小和点击位置保持不变。
-
 ## 安装
 
 需要 **macOS 14 或更高版本**。测试镜像同时包含 Apple 芯片和 Intel 版本，目前仅在 Apple 芯片的 Mac 上实测。Windows 和 Linux 暂无安装包。
@@ -54,9 +52,11 @@
 | 设置 | 默认值 | 可选项 |
 | --- | --- | --- |
 | 指针大小 | 48 pt | 32 或 48 pt |
-| 穹妹大小 | 150% | 100% 至 200%，每档 25%。横排和竖排文本最多 125%，减少遮字 |
+| 穹妹大小 | 150% | 100% 至 200%，每档 25%。横排和竖排文本上限为 125% |
 | 常规表情 | 温和 | [温和探头](art/motion/gif/default.gif) 或 [傲娇偷看](art/motion/gif/tsundere.gif)，只影响常规箭头 |
 | 指针模式 | 动态 | 动态或静态 |
+
+「穹妹大小」只调整角色比例，指针大小和点击位置不变。
 
 应用会记住外观、勾选项和上次查看的分组。「登录时启动」和「启动时启用主题」默认都关闭。两项都打开后，登录时会尝试在后台启用上次的选择。若上次退出后仍有备份待恢复，应用会先提示恢复。
 
@@ -196,6 +196,12 @@ version=$(sh macos/build-app.sh version)
 
 欢迎[反馈问题或提出建议](https://github.com/L-1ngg/sora-pointer/issues/new/choose)。遇到遮挡、闪烁或点击偏移时，请注明指针名称、系统版本、指针大小、人物比例和屏幕倍率。提交改动前请阅读[贡献指南](.github/CONTRIBUTING.md)，涉及隐私或安全的问题请按[安全反馈指南](.github/SECURITY.md)私下联系。
 
-## 致谢与许可
+## 许可
 
-macOS 系统指针的实现参考了 [Naiwa Pointer](https://github.com/massbug/naiwa-pointer)。本仓库尚未附带开源许可证，代码与角色素材的授权范围需分别确认。
+代码、脚本和技术配置采用 [MIT 许可证](LICENSE)。
+
+角色插画、指针图像和动画适用[美术素材使用说明](art/LICENSE.md)。将这些素材移植到其他主题、对外分发或商用，需另行获得许可。
+
+## 致谢
+
+macOS 系统指针的实现参考了 [Naiwa Pointer](https://github.com/massbug/naiwa-pointer)。
