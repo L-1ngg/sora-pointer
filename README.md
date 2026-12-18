@@ -30,17 +30,32 @@
 
 ## 安装
 
-支持 **macOS 14 及以上**（Universal 通用包，目前只在 Apple Silicon 实测过；Windows / Linux 暂未适配）。
+支持 **macOS 14 及以上**，目前只在 Apple Silicon 上实测过。Windows 和 Linux 暂未适配。
 
-> [!NOTE]
-> 带 `-local` 后缀的测试包是本地临时签名，没有 Apple 公证，首次打开可能被系统拦截。升级新版前，记得先停用旧主题、确认原指针已恢复，再退出旧版。
+目前还没有发布安装包。装好 Swift 5.9 或更高版本后，下载并解压源码，或用 Git 克隆仓库。在项目根目录运行下面的命令就能试用。
 
-1. 去 [macOS 构建](https://github.com/L-1ngg/sora-pointer/actions/workflows/macos.yml) 找最近一次成功的手动构建，在底部的 **Artifacts** 下载 `SoraPointer-macOS-…` 并解压（产物只保留 7 天，过期了可以直接[从源码构建](#从源码构建)）。
-2. 在解压目录校对一下 SHA-256，确认输出 `OK`：
-   ```sh
-   shasum -a 256 -c *.dmg.sha256
-   ```
-3. 打开 DMG，把 `SoraPointer.app` 拖进 `Applications`，再从「应用程序」启动。
+```sh
+swift run --package-path macos SoraPointer
+```
+
+想把穹指针放进「应用程序」文件夹，可以[从源码构建独立的 `.app`](#从源码构建)。
+
+<details>
+<summary>已有 DMG 测试包，怎么安装？</summary>
+
+维护者手动打包后，登录 GitHub，在 [macOS 构建](https://github.com/L-1ngg/sora-pointer/actions/workflows/macos.yml) 对应运行记录的 **Artifacts** 下可以下载 `SoraPointer-macOS-…` 压缩包。测试包保留 7 天，日常编译检查不会生成安装包。
+
+带 `-local` 后缀的测试包使用临时签名，未经 Apple 公证，首次打开可能被系统拦截。升级前请先停用旧主题，确认指针恢复后退出旧版。
+
+解压后，在 DMG 和校验文件所在的目录运行以下命令。
+
+```sh
+shasum -a 256 -c *.dmg.sha256
+```
+
+确认输出 `OK` 后再打开 DMG，把 `SoraPointer.app` 拖进「应用程序」并启动。校验失败时请停止安装，按[安全反馈说明](.github/SECURITY.md)联系维护者。
+
+</details>
 
 ## 使用
 
@@ -108,18 +123,14 @@
 
 ## 从源码构建
 
-需要 macOS 和 Swift 5.9+。在仓库根目录直接跑就能启动（会读取本地 `art/` 素材）：
-
-```sh
-swift run --package-path macos SoraPointer
-```
-
-如果想打成独立的 `.app`，需要先装 `cwebp`（`brew install webp`，或者把可执行文件放进 `macos/.build/tools/`），然后运行构建脚本：
+[直接运行](#安装)会读取仓库里的 `art/` 素材。要构建自带素材的独立应用，还需要安装 `cwebp`（`brew install webp`，也可以把可执行文件放进 `macos/.build/tools/`）。在仓库根目录运行以下命令。
 
 ```sh
 sh macos/build-app.sh
 open macos/.build/SoraPointer.app
 ```
+
+生成的 `macos/.build/SoraPointer.app` 可以单独复制到「应用程序」文件夹。
 
 <details>
 <summary>命令行检查与限时试用</summary>
@@ -161,7 +172,7 @@ version=$(sh macos/build-app.sh version)
 <details>
 <summary>GitHub Actions 与版本发布</summary>
 
-推送或提 PR 到 `main` 时，会按改动路径触发[素材与版本检查](.github/workflows/ci.yml)和 [macOS 编译检查](.github/workflows/macos.yml)，平时不打 DMG。要拿测试包可以在「macOS 构建」页面手动点 **Run workflow**。
+推送或提 PR 到 `main` 时，会按改动路径触发[素材与版本检查](.github/workflows/ci.yml)和 [macOS 编译检查](.github/workflows/macos.yml)。有仓库写入权限的维护者可以在「macOS 构建」页面点 **Run workflow** 打包 DMG。
 
 版本号维护在 [VERSION](VERSION)（如 `0.1.0`）。构建号默认取 Git 提交数，源码压缩包无 Git 历史时回退为 `1`，也可用 `SORA_BUILD_NUMBER` 手动覆盖。本地打预发布包示例：`SORA_TAG=v0.1.0-beta.1 sh macos/build-app.sh dmg`。
 
@@ -195,12 +206,14 @@ version=$(sh macos/build-app.sh version)
 
 - 提 Bug 或建议：[新建 Issue](https://github.com/L-1ngg/sora-pointer/issues/new/choose)（如果是指针遮挡、闪烁或落点偏移，选对应模板填好指针名和显示倍率即可）
 - 提交 PR：参考[贡献指南](.github/CONTRIBUTING.md)
-- 安全或隐私问题：请看[安全说明](.github/SECURITY.md)私下联系
+- 安全或隐私问题请按[私密反馈说明](.github/SECURITY.md)联系维护者，别把细节贴进普通 Issue。
 
 ## 许可
 
+穹指针是以《缘之空》中的春日野穹为主题的非官方同人作品，出于个人兴趣制作，与原作方无关。角色及原作相关权利归各自的权利人所有。
+
 - 代码、脚本及配置：[MIT License](LICENSE)
-- 角色插画、指针图像与动画：见[美术素材使用说明](art/LICENSE.md)（个人使用和项目开发没问题，移植到其他主题、二次分发或商用需另行许可）
+- 角色插画、指针图像与动画不适用 MIT 许可证。素材来源和使用范围见[美术素材使用说明](art/LICENSE.md)。
 
 ## 致谢
 
